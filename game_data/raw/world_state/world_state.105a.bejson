@@ -282,6 +282,18 @@
       true,
       "16-bit local chest & switch persistence mask for Debug Chamber",
       "2026-12-04T18:20:00Z"
+    ],
+    [
+      "ws-0001-4000-8000-000000000017",
+      "WorldStateVar",
+      "GLOBAL_FLAG",
+      "ganon_debrief_done",
+      "BOOLEAN",
+      11,
+      "false",
+      true,
+      "True after Ganon finishes briefing Shadow Link inside Ganon's Tower Chamber of Rifts",
+      "2026-12-11T17:55:00Z"
     ]
   ]
 }

@@ -254,7 +254,7 @@
       "HYBRID",
       "OVERWORLD",
       "citadel_grounds",
-      "SW Citadel Grounds",
+      "Conquered Citadel Ruins",
       "7019444c-4dc1-4921-9784-77e5521fc8a2",
       "stone_floor",
       "{\"clusters\":[{\"tile\":\"castle_wall\",\"rate\":0.16},{\"tile\":\"hedge\",\"rate\":0.12}]}",
@@ -262,6 +262,21 @@
       "#1f0d12",
       "{\"ambientDroneHz\":72,\"ambientWaveform\":\"triangle\",\"footstepFreq\":290,\"reverbDecay\":1.1,\"filterCutoff\":980,\"echoIntervalMs\":950,\"windNoise\":0.18}",
       "2026-12-08T08:00:00Z"
+    ],
+    [
+      "0f94d339-50d0-4daf-aa01-88eeea870b35",
+      "WorldBiome",
+      "HYBRID",
+      "DUNGEON",
+      "ganons_tower_spire",
+      "Ganon's Tower — Dark World Pinnacle",
+      "7019444c-4dc1-4921-9784-77e5521fc8a2",
+      "obsidian_tile",
+      "{\"clusters\":[{\"tile\":\"obsidian_spire\",\"rate\":0.18},{\"tile\":\"blood_moat\",\"rate\":0.22}]}",
+      "{\"scatter\":[{\"object\":\"brazier\",\"spacing\":6},{\"object\":\"crimson_banner\",\"spacing\":8}]}",
+      "#1c0408",
+      "{\"ambientDroneHz\":52,\"ambientWaveform\":\"sawtooth\",\"footstepFreq\":310,\"reverbDecay\":2.1,\"filterCutoff\":860,\"echoIntervalMs\":750,\"windNoise\":0.18}",
+      "2026-12-11T17:55:00Z"
     ]
   ]
 }

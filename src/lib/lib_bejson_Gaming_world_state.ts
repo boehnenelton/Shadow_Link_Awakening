@@ -138,7 +138,7 @@ export interface StateMutationCallbacks {
   onResetDebugTrials?: () => void;
 }
 
-const STORAGE_KEY = 'ss2_bejson_world_state_v1';
+const STORAGE_KEY = 'ss2_bejson_world_state_v3';
 
 export class WorldStateManager {
   private varDefs: Map<string, WorldStateVarDef> = new Map();
@@ -222,19 +222,25 @@ export class WorldStateManager {
         try {
           const rawCond = bejsonCore.getFieldValue('quests', row, 'qst_unlock_condition_json');
           unlockCond = rawCond ? JSON.parse(String(rawCond)) : null;
-        } catch (_) {}
+        } catch (err) {
+          console.warn(`[WorldState] Failed parsing qst_unlock_condition_json for '${slug}':`, err);
+        }
 
         let stages: QuestStageDef[] = [];
         try {
           const rawStages = bejsonCore.getFieldValue('quests', row, 'qst_stages_json');
           stages = rawStages ? JSON.parse(String(rawStages)) : [];
-        } catch (_) {}
+        } catch (err) {
+          console.warn(`[WorldState] Failed parsing qst_stages_json for '${slug}':`, err);
+        }
 
         let rewardPayload: QuestDef['rewardPayload'] = {};
         try {
           const rawReward = bejsonCore.getFieldValue('quests', row, 'qst_reward_payload_json');
           rewardPayload = rawReward ? JSON.parse(String(rawReward)) : {};
-        } catch (_) {}
+        } catch (err) {
+          console.warn(`[WorldState] Failed parsing qst_reward_payload_json for '${slug}':`, err);
+        }
 
         const trackedDefault = Boolean(bejsonCore.getFieldValue('quests', row, 'qst_is_tracked_default_flag'));
         const qDef: QuestDef = {
@@ -666,7 +672,9 @@ export class WorldStateManager {
   public resetToDefaults(): void {
     try {
       localStorage.removeItem(STORAGE_KEY);
-    } catch (_) {}
+    } catch (err) {
+      console.warn('[WorldState] Failed clearing localStorage snapshot:', err);
+    }
     this.storylineStep = 0;
     for (const def of this.varDefs.values()) {
       if (def.scope === 'STORYLINE_COUNTER') this.storylineStep = Number(def.defaultValue) || 0;
@@ -694,7 +702,9 @@ export class WorldStateManager {
     try {
       const snap = this.exportSnapshotBejson();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(snap));
-    } catch (_) {}
+    } catch (err) {
+      console.warn('[WorldState] Failed persisting snapshot to localStorage:', err);
+    }
   }
 
   private restoreFromLocalStorage(): void {

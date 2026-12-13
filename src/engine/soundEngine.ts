@@ -924,7 +924,9 @@ class SoundEngine {
         try {
           this.ambientOsc?.stop();
           this.ambientOsc?.disconnect();
-        } catch (_) {}
+        } catch (err) {
+          console.warn('[SoundEngine] Failed stopping ambient biome drone:', err);
+        }
         this.ambientOsc = null;
         this.ambientGain = null;
         this.ambientFilter = null;

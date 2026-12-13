@@ -3,9 +3,9 @@
  * Family:          Gaming
  * Module Purpose:  JavaScript Mirror - BEJSON Gaming Specification Engine & Field Map Cache Provider
  * Architecture:    BEJSON 105 game data layout, O(1) column resolution, string sanitization, archetype lookups
- * Version:         3.0.1
+ * Version:         3.1.0
  * Release_Version: 300
- * Date:            2026-11-15
+ * Date:            2026-12-12
  * Author:          Elton Boehnen · boehnenelton2024@gmail.com · boehnenelton2024.pages.dev · github.com/boehnenelton
  * Format_Creator:  Elton Boehnen
  * RELATIONAL_ID:   fbb31187-7f51-4d63-85fe-320b9c179a56
@@ -41,7 +41,7 @@ export class BejsonGamingEngine {
 
   getLevels() {
     const doc = this.documents.get('levels');
-    if (!doc) return [];
+    if (!doc || !Array.isArray(doc.Values)) return [];
     return doc.Values.map(row => ({
       uuid: bejsonCore.getFieldValue('levels', row, 'lvl_uuid'),
       slug: bejsonCore.getFieldValue('levels', row, 'lvl_slug_code'),
@@ -49,11 +49,18 @@ export class BejsonGamingEngine {
       mapSizeTier: bejsonCore.getFieldValue('levels', row, 'lvl_map_size_tier_type') || 'MEDIUM_64X64',
       width: Number(bejsonCore.getFieldValue('levels', row, 'lvl_width_tiles_count')),
       height: Number(bejsonCore.getFieldValue('levels', row, 'lvl_height_tiles_count')),
-      tileSize: Number(bejsonCore.getFieldValue('levels', row, 'lvl_tile_unit_size_px')),
+      tileSize: Number(bejsonCore.getFieldValue('levels', row, 'lvl_tile_unit_size_px')) || 16,
       biomeUuid: bejsonCore.getFieldValue('levels', row, 'lvl_biome_uuid_fk'),
       bgmTrack: bejsonCore.getFieldValue('levels', row, 'lvl_bgm_track_slug_code') || 'ganon_theme',
-      victoryType: bejsonCore.getFieldValue('levels', row, 'lvl_victory_condition_type')
+      victoryType: bejsonCore.getFieldValue('levels', row, 'lvl_victory_condition_type'),
+      isEnabled: bejsonCore.getFieldValue('levels', row, 'lvl_is_enabled_flag') !== false
     }));
+  }
+
+  isLevelEnabled(slug) {
+    const lvl = this.getLevels().find(l => l.slug === slug);
+    if (!lvl) return false;
+    return lvl.isEnabled !== false && lvl.victoryType !== 'DIMENSION_DISABLED';
   }
 
   getLevelBySlug(slug) {
@@ -64,10 +71,52 @@ export class BejsonGamingEngine {
     return lvl;
   }
 
+  getLevelWorldObjects(levelSlug) {
+    const doc = this.documents.get('objects');
+    const lvl = this.getLevels().find(l => l.slug === levelSlug);
+    if (!doc || !lvl || !Array.isArray(doc.Values)) return [];
+
+    return doc.Values
+      .filter(row => bejsonCore.getFieldValue('objects', row, 'obj_lvl_uuid_fk') === lvl.uuid)
+      .map(row => ({
+        uuid: bejsonCore.getFieldValue('objects', row, 'obj_uuid'),
+        slug: bejsonCore.getFieldValue('objects', row, 'obj_slug_code'),
+        name: bejsonCore.getFieldValue('objects', row, 'obj_display_name'),
+        type: bejsonCore.getFieldValue('objects', row, 'obj_entity_type'),
+        tileX: Number(bejsonCore.getFieldValue('objects', row, 'obj_tile_coord_x_index')) || 0,
+        tileY: Number(bejsonCore.getFieldValue('objects', row, 'obj_tile_coord_y_index')) || 0,
+        solid: Boolean(bejsonCore.getFieldValue('objects', row, 'obj_is_solid_flag')),
+        interactable: Boolean(bejsonCore.getFieldValue('objects', row, 'obj_is_interactable_flag'))
+      }));
+  }
+
+  getPortalsForLevel(levelSlug) {
+    const doc = this.documents.get('portals');
+    const lvl = this.getLevels().find(l => l.slug === levelSlug);
+    if (!doc || !lvl || !Array.isArray(doc.Values)) return [];
+
+    return doc.Values
+      .filter(row => {
+        const srcUuid = bejsonCore.getFieldValue('portals', row, 'prtl_source_lvl_uuid_fk');
+        const activeFlag = bejsonCore.getFieldValue('portals', row, 'prtl_is_active_flag');
+        return srcUuid === lvl.uuid && activeFlag !== false;
+      })
+      .map(row => ({
+        uuid: bejsonCore.getFieldValue('portals', row, 'prtl_uuid'),
+        slug: bejsonCore.getFieldValue('portals', row, 'prtl_slug_code'),
+        sourceTileX: Number(bejsonCore.getFieldValue('portals', row, 'prtl_source_tile_x_index')) || 0,
+        sourceTileY: Number(bejsonCore.getFieldValue('portals', row, 'prtl_source_tile_y_index')) || 0,
+        targetLevelUuid: bejsonCore.getFieldValue('portals', row, 'prtl_target_lvl_uuid_fk'),
+        targetSpawnX: Number(bejsonCore.getFieldValue('portals', row, 'prtl_target_spawn_tile_x_index')) || 0,
+        targetSpawnY: Number(bejsonCore.getFieldValue('portals', row, 'prtl_target_spawn_tile_y_index')) || 0,
+        isActive: bejsonCore.getFieldValue('portals', row, 'prtl_is_active_flag') !== false
+      }));
+  }
+
   getActorsForLevel(levelSlug) {
     const doc = this.documents.get('actors');
     const lvlDoc = this.getLevels().find(l => l.slug === levelSlug);
-    if (!doc || !lvlDoc) return [];
+    if (!doc || !lvlDoc || !Array.isArray(doc.Values)) return [];
 
     return doc.Values
       .filter(row => bejsonCore.getFieldValue('actors', row, 'actor_lvl_uuid_fk') === lvlDoc.uuid)
@@ -76,7 +125,9 @@ export class BejsonGamingEngine {
         try {
           const invJson = bejsonCore.getFieldValue('actors', row, 'actor_inventory_item_uuids_json');
           inv = invJson ? JSON.parse(invJson) : [];
-        } catch (_) {}
+        } catch (err) {
+          console.warn('[BEJSON Gaming Engine JS] Failed parsing actor inventory JSON:', err);
+        }
 
         return {
           uuid: bejsonCore.getFieldValue('actors', row, 'actor_uuid'),
@@ -122,7 +173,7 @@ export class BejsonGamingEngine {
 
   getBiomes() {
     const doc = this.documents.get('biomes');
-    if (!doc) return [];
+    if (!doc || !Array.isArray(doc.Values)) return [];
     return doc.Values.map(row => {
       let audioProf = {
         ambientDroneHz: 65,
@@ -136,19 +187,25 @@ export class BejsonGamingEngine {
       try {
         const rawJson = bejsonCore.getFieldValue('biomes', row, 'biome_audio_profile_json');
         if (rawJson) audioProf = JSON.parse(rawJson);
-      } catch (_) {}
+      } catch (err) {
+        console.warn('[BEJSON Gaming Engine JS] Failed parsing biome_audio_profile_json:', err);
+      }
 
       let clusterRules = {};
       try {
         const raw = bejsonCore.getFieldValue('biomes', row, 'biome_cluster_rules_json');
         if (raw) clusterRules = JSON.parse(raw);
-      } catch (_) {}
+      } catch (err) {
+        console.warn('[BEJSON Gaming Engine JS] Failed parsing biome_cluster_rules_json:', err);
+      }
 
       let scatterRules = {};
       try {
         const raw = bejsonCore.getFieldValue('biomes', row, 'biome_scatter_rules_json');
         if (raw) scatterRules = JSON.parse(raw);
-      } catch (_) {}
+      } catch (err) {
+        console.warn('[BEJSON Gaming Engine JS] Failed parsing biome_scatter_rules_json:', err);
+      }
 
       return {
         uuid: bejsonCore.getFieldValue('biomes', row, 'biome_uuid'),
@@ -179,7 +236,8 @@ export class BejsonGamingEngine {
   getAudioProfileForBiome(slug) {
     try {
       return this.getBiomeBySlug(slug).audioProfile;
-    } catch (_) {
+    } catch (err) {
+      console.warn(`[BEJSON Gaming Engine JS] Falling back to default audio profile for biome '${slug}':`, err);
       return {
         ambientDroneHz: 65,
         ambientWaveform: 'triangle',
@@ -195,4 +253,3 @@ export class BejsonGamingEngine {
 
 export const bejsonGaming = new BejsonGamingEngine();
 export default bejsonGaming;
-

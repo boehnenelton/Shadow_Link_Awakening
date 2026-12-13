@@ -188,14 +188,14 @@ export const SubScreenOverlay: React.FC<Props> = ({
             </div>
             <div className="flex flex-col leading-tight min-w-0">
               <span className="text-[9px] font-bold text-white uppercase truncate">
-                {activeYItem ? activeYItem.name : 'NO Y-ITEM (LOOT CHEST)'}
+                {activeYItem ? activeYItem.name : 'NO Y-ITEM EQUIPPED'}
               </span>
               <span className="text-[8px] text-zinc-400">
                 {activeYItem?.ammo !== undefined
                   ? `AMMO ${activeYItem.ammo}/${activeYItem.maxAmmo}`
                   : activeYItem
                   ? 'EQUIPPED [Y]'
-                  : 'OPEN CHEST TO UNLOCK'}
+                  : 'NOT ACQUIRED'}
               </span>
             </div>
           </div>
@@ -252,10 +252,7 @@ export const SubScreenOverlay: React.FC<Props> = ({
                             )}
                           </>
                         ) : (
-                          <div className="flex flex-col items-center leading-none">
-                            <Lock className="w-3 h-3 text-amber-500" />
-                            <span className="text-[6px] text-zinc-400 uppercase mt-0.5">CHEST</span>
-                          </div>
+                          <Lock className="w-3.5 h-3.5 text-zinc-500" />
                         )
                       ) : (
                         <span className="text-[9px] text-zinc-800">·</span>

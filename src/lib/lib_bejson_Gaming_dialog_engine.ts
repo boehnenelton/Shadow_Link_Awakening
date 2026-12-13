@@ -78,7 +78,9 @@ export class BejsonDialogEngine {
       try {
         const raw = bejsonCore.getFieldValue('dialogs', row, 'dlg_nodes_json');
         nodes = raw ? JSON.parse(String(raw)) : [];
-      } catch (_) {}
+      } catch (err) {
+        console.warn(`[DialogEngine] Failed parsing dlg_nodes_json for '${slug}':`, err);
+      }
 
       this.graphs.set(slug, {
         uuid: String(bejsonCore.getFieldValue('dialogs', row, 'dlg_uuid') || ''),

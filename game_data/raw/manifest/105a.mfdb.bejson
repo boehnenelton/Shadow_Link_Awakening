@@ -363,6 +363,66 @@
       "105a",
       true,
       "2026-12-08T08:00:00Z"
+    ],
+    [
+      "e1050002-0001-4e00-8000-000000000007",
+      "MfdbManifest",
+      "CHUNK",
+      "ganons_tower_chunk_0_0",
+      "data/chunks/",
+      "../chunks/ganons_tower_chunk_0_0.105.bejson",
+      84,
+      "105",
+      true,
+      "2026-12-11T17:55:00Z"
+    ],
+    [
+      "e1050002-0001-4e00-8000-000000000008",
+      "MfdbManifest",
+      "CHUNK",
+      "dim_oot_sectors",
+      "data/chunks/",
+      "../chunks/dim_oot_sectors.105a.bejson",
+      85,
+      "105a",
+      true,
+      "2026-12-11T19:40:00Z"
+    ],
+    [
+      "e1050002-0001-4e00-8000-000000000009",
+      "MfdbManifest",
+      "CHUNK",
+      "dim_ww_sectors",
+      "data/chunks/",
+      "../chunks/dim_ww_sectors.105a.bejson",
+      86,
+      "105a",
+      true,
+      "2026-12-11T19:40:00Z"
+    ],
+    [
+      "e1050002-0001-4e00-8000-00000000000a",
+      "MfdbManifest",
+      "CHUNK",
+      "dim_alttp_sectors",
+      "data/chunks/",
+      "../chunks/dim_alttp_sectors.105a.bejson",
+      87,
+      "105a",
+      true,
+      "2026-12-11T19:40:00Z"
+    ],
+    [
+      "e1050002-0001-4e00-8000-00000000000b",
+      "MfdbManifest",
+      "CHUNK",
+      "dim_tp_sectors",
+      "data/chunks/",
+      "../chunks/dim_tp_sectors.105a.bejson",
+      88,
+      "105a",
+      true,
+      "2026-12-11T19:40:00Z"
     ]
   ]
 }

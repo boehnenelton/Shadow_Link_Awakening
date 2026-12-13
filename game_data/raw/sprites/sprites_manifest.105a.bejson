@@ -433,6 +433,48 @@
       "#f59e0b",
       "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='34' viewBox='0 0 26 34'><ellipse cx='13' cy='31' rx='8' ry='2.5' fill='%23000000' opacity='0.5'/><rect x='11' y='10' width='4' height='21' fill='%23451a03' stroke='%2318181b' stroke-width='1'/><polygon points='4,7 20,7 24,11 20,15 4,15' fill='%2378350f' stroke='%2318181b' stroke-width='1'/><line x1='7' y1='11' x2='18' y2='11' stroke='%23fde047' stroke-width='1.2'/><polygon points='22,16 6,16 2,20 6,24 22,24' fill='%235c280b' stroke='%2318181b' stroke-width='1'/><line x1='8' y1='20' x2='19' y2='20' stroke='%23FFFFFF' stroke-width='1'/></svg>",
       "2026-12-08T08:00:00Z"
+    ],
+    [
+      "9a105003-0001-4a00-8000-000000000001",
+      "SpriteAssetManifest",
+      "STATIC_SINGLE",
+      "svg_ganons_tower_gate",
+      96,
+      84,
+      1,
+      0,
+      0,
+      "#DE2626",
+      "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='84' viewBox='0 0 96 84'><polygon points='10,82 14,14 22,2 30,14 34,82' fill='%2309090b' stroke='%2352525b' stroke-width='1.4'/><polygon points='62,82 66,14 74,2 82,14 86,82' fill='%2309090b' stroke='%2352525b' stroke-width='1.4'/><path d='M24 82 L24 28 L48 8 L72 28 L72 82 Z' fill='%23111116' stroke='%23FFFFFF' stroke-width='1.5'/><path d='M32 82 L32 46 Q48 28 64 46 L64 82 Z' fill='%23000000' stroke='%23DE2626' stroke-width='2'/><path d='M36 82 L36 49 Q48 34 60 49 L60 82 Z' fill='%23DE2626' opacity='0.38'/><polygon points='48,14 55,26 41,26' fill='%23facc15' stroke='%23FFFFFF' stroke-width='0.9'/><polygon points='22,6 25,13 19,13' fill='%23DE2626'/><polygon points='74,6 77,13 71,13' fill='%23DE2626'/><rect x='19' y='34' width='6' height='12' fill='%23DE2626'/><rect x='71' y='34' width='6' height='12' fill='%23DE2626'/><line x1='32' y1='81' x2='64' y2='81' stroke='%23FFFFFF' stroke-width='1.5' stroke-dasharray='4 2'/></svg>",
+      "2026-12-11T17:55:00Z"
+    ],
+    [
+      "9a105003-0001-4a00-8000-000000000002",
+      "SpriteAssetManifest",
+      "STATIC_SINGLE",
+      "svg_rift_pedestal",
+      32,
+      40,
+      1,
+      0,
+      0,
+      "#DE2626",
+      "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='40' viewBox='0 0 32 40'><ellipse cx='16' cy='36' rx='13' ry='4' fill='%23000000' opacity='0.7'/><polygon points='4,34 8,24 24,24 28,34' fill='%2318181b' stroke='%23a1a1aa' stroke-width='1.2'/><rect x='7' y='13' width='18' height='12' fill='%2309090b' stroke='%23FFFFFF' stroke-width='1.2'/><polygon points='9,13 16,8 23,13' fill='%2327272a' stroke='%23a1a1aa' stroke-width='1'/><rect x='14.5' y='10' width='3' height='9' fill='%23000000' stroke='%23DE2626' stroke-width='1'/><line x1='10' y1='21' x2='22' y2='21' stroke='%23DE2626' stroke-width='1.5'/><circle cx='16' cy='28' r='2' fill='%23DE2626'/></svg>",
+      "2026-12-11T17:55:00Z"
+    ],
+    [
+      "9a105003-0001-4a00-8000-000000000003",
+      "SpriteAssetManifest",
+      "STATIC_SINGLE",
+      "svg_ganon_throne",
+      88,
+      68,
+      1,
+      0,
+      0,
+      "#DE2626",
+      "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='88' height='68' viewBox='0 0 88 68'><ellipse cx='44' cy='62' rx='40' ry='6' fill='%23000000' opacity='0.75'/><rect x='6' y='52' width='76' height='12' fill='%23141419' stroke='%23FFFFFF' stroke-width='1.3'/><rect x='14' y='44' width='60' height='10' fill='%2318181f' stroke='%23DE2626' stroke-width='1.2'/><polygon points='22,44 16,8 28,16 34,4 44,12 54,4 60,16 72,8 66,44' fill='%2309090b' stroke='%23FFFFFF' stroke-width='1.4'/><rect x='26' y='22' width='36' height='24' fill='%237f1d1d' stroke='%23DE2626' stroke-width='1.5'/><polygon points='44,13 51,24 37,24' fill='%23facc15' stroke='%23FFFFFF' stroke-width='0.9'/><polygon points='38,24 44,34 32,34' fill='%23facc15' opacity='0.35'/><polygon points='50,24 56,34 44,34' fill='%23facc15' opacity='0.35'/><rect x='16' y='36' width='8' height='14' fill='%2327272a' stroke='%23a1a1aa' stroke-width='1'/><rect x='64' y='36' width='8' height='14' fill='%2327272a' stroke='%23a1a1aa' stroke-width='1'/></svg>",
+      "2026-12-11T17:55:00Z"
     ]
   ]
 }

@@ -45,9 +45,9 @@ export class ShadowEngineState {
   public unlockedShields: Set<string> = new Set(['shadow_shield']);
 
   public yItems: ShadowItemState[] = [
-    { id: 'shadow_boomerang', name: 'Shadow Boomerang', icon: '🪃', category: 'Y_ITEM', unlocked: false, description: 'Homing boomerang — open the Boomerang Chest in NW Debug Arena to unlock.' },
-    { id: 'shadow_crossbow', name: 'Shadow Crossbow', icon: '🎯', category: 'Y_ITEM', ammo: 30, maxAmmo: 30, unlocked: false, description: 'Heavy piercing crossbow — open the Crossbow Chest in NW Debug Arena to unlock.' },
-    { id: 'dark_bow', name: 'Dark Bow & Arrows', icon: '🏹', category: 'Y_ITEM', ammo: 30, maxAmmo: 30, unlocked: false, description: 'Shadow piercing bow — claim from the Bow Pedestal in NW Debug Arena to unlock.' }
+    { id: 'shadow_boomerang', name: 'Shadow Boomerang', icon: '🪃', category: 'Y_ITEM', unlocked: false, description: 'Homing shadow boomerang.' },
+    { id: 'shadow_crossbow', name: 'Shadow Crossbow', icon: '🎯', category: 'Y_ITEM', ammo: 30, maxAmmo: 30, unlocked: false, description: 'Heavy piercing shadow crossbow.' },
+    { id: 'dark_bow', name: 'Dark Bow & Arrows', icon: '🏹', category: 'Y_ITEM', ammo: 30, maxAmmo: 30, unlocked: false, description: 'Shadow piercing bow & arrows.' }
   ];
 
   private listeners: Set<() => void> = new Set();

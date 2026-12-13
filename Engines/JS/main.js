@@ -13,6 +13,9 @@
 
 import { bejsonCore } from '../../src/lib/lib_js/lib_bejson_Gaming_core_adapter.js';
 import { bejsonGaming } from '../../src/lib/lib_js/lib_bejson_Gaming_engine.js';
+import { combatEngine } from '../../src/lib/lib_js/lib_bejson_Gaming_combat_engine.js';
+import { worldState } from '../../src/lib/lib_js/lib_bejson_Gaming_world_state.js';
+import { dialogEngine } from '../../src/lib/lib_js/lib_bejson_Gaming_dialog_engine.js';
 import { shadowEngine } from '../../src/lib/lib_js/lib_bejson_Gaming_shadow_engine.js';
 import { BEJSONGamingScreenEffects } from '../../src/lib/lib_js/lib_bejson_Gaming_screen_effects.js';
 import { physicsEngine } from '../../src/lib/lib_js/lib_bejson_Gaming_physics_engine.js';
@@ -388,33 +391,33 @@ let currentLevelSlug = realWorldLevelSlug;
 
 function setDebugRoom(rawSlug, customSpawnX = null, customSpawnY = null) {
   ancillaEngine.clearAll();
-  // Normalize legacy button aliases to canonical blank-canvas + Shadow Cave architecture
+  // Normalize legacy button aliases to canonical Shadow Cave / Overworld / Ganon's Tower architecture
   let slug = rawSlug;
-  if (rawSlug === 'ganon_sanctuary') slug = 'shadow_cave';
+  if (rawSlug === 'ganon_sanctuary') slug = 'ganons_tower';
   else if (rawSlug === 'forgotten_cavern' || rawSlug === 'castle_courtyard') slug = 'overworld_grid';
+
+  // Enforce BEJSON disabled-dimension gating (4 new dimension worlds remain locked until enabled)
+  if (bejsonGaming.getDocument('levels') && !bejsonGaming.isLevelEnabled(slug) && slug !== 'debug_chamber') {
+    console.warn(`[SPATIAL ENGINE] Blocked entry into disabled dimension '${slug}'.`);
+    sfx.hit();
+    return;
+  }
 
   currentLevelSlug = slug;
   if (slug !== 'debug_chamber') {
     realWorldLevelSlug = slug;
   }
 
-  const lvlDoc = bejsonGaming && typeof bejsonGaming.getDocument === 'function' ? bejsonGaming.getDocument('levels') : null;
-  let dataTilesW = null, dataTilesH = null;
-  if (lvlDoc && Array.isArray(lvlDoc.Fields) && Array.isArray(lvlDoc.Values)) {
-    const slugIdx = lvlDoc.Fields.findIndex(f => f.name === 'lvl_slug_code');
-    const wIdx = lvlDoc.Fields.findIndex(f => f.name === 'lvl_width_tiles_count');
-    const hIdx = lvlDoc.Fields.findIndex(f => f.name === 'lvl_height_tiles_count');
-    const match = slugIdx >= 0 ? lvlDoc.Values.find(r => r[slugIdx] === slug) : null;
-    if (match && wIdx >= 0 && hIdx >= 0) {
-      dataTilesW = Number(match[wIdx]) || null;
-      dataTilesH = Number(match[hIdx]) || null;
-    }
-  }
+  // O(1) Field Map Cache lookup via bejsonGaming.getLevels()
+  const matchedLevel = bejsonGaming.getLevels().find(l => l.slug === slug);
+  const dataTilesW = matchedLevel ? matchedLevel.width : null;
+  const dataTilesH = matchedLevel ? matchedLevel.height : null;
+
   if (slug === 'overworld_grid') {
     tilesW = dataTilesW || 256;
     tilesH = dataTilesH || 256;
     spatialWorldEngine.activeDomain = 'OVERWORLD';
-  } else if (slug === 'shadow_cave') {
+  } else if (slug === 'shadow_cave' || slug === 'ganons_tower') {
     tilesW = dataTilesW || 32;
     tilesH = dataTilesH || 32;
     spatialWorldEngine.activeDomain = 'UNDERWORLD';
@@ -430,10 +433,13 @@ function setDebugRoom(rawSlug, customSpawnX = null, customSpawnY = null) {
     px = customSpawnX;
     py = customSpawnY;
   } else if (slug === 'overworld_grid') {
-    px = SPATIAL_CONSTANTS.HOME_THRESHOLD_WORLD_X; // 1792 (Sector 0x1B Col 3, Row 3)
-    py = SPATIAL_CONSTANTS.HOME_THRESHOLD_WORLD_Y; // 1808
+    px = SPATIAL_CONSTANTS.HOME_THRESHOLD_WORLD_X;
+    py = SPATIAL_CONSTANTS.HOME_THRESHOLD_WORLD_Y;
+  } else if (slug === 'ganons_tower') {
+    px = 256;
+    py = 408;
   } else if (slug === 'shadow_cave') {
-    px = 256; // Center of Supertile 0x00
+    px = 256;
     py = 256;
   } else {
     px = mapWorldWidth / 2;
@@ -449,46 +455,28 @@ function setDebugRoom(rawSlug, customSpawnX = null, customSpawnY = null) {
       { id: 'p3', x: px + 160, y: py - 60, type: 'pot', destroyed: false },
       { id: 'p4', x: px + 200, y: py - 60, type: 'bush', destroyed: false }
     ];
-    const objDoc = bejsonGaming && typeof bejsonGaming.getDocument === 'function' ? bejsonGaming.getDocument('objects') : null;
-    if (objDoc && Array.isArray(objDoc.Fields) && Array.isArray(objDoc.Values)) {
-      const slugI = objDoc.Fields.findIndex(f => f.name === 'obj_slug_code');
-      const nameI = objDoc.Fields.findIndex(f => f.name === 'obj_display_name');
-      const xI = objDoc.Fields.findIndex(f => f.name === 'obj_tile_coord_x_index');
-      const yI = objDoc.Fields.findIndex(f => f.name === 'obj_tile_coord_y_index');
-      for (const row of objDoc.Values) {
-        const oSlug = row[slugI];
-        if (oSlug === 'ped_crossbow' || String(oSlug).startsWith('chest_tunic_')) {
-          props.push({
-            id: oSlug,
-            x: (Number(row[xI]) || 32) * tileUnitPx,
-            y: (Number(row[yI]) || 24) * tileUnitPx,
-            type: oSlug === 'ped_crossbow' ? 'pedestal' : 'chest',
-            destroyed: false,
-            itemId: oSlug === 'ped_crossbow' ? 'shadow_crossbow' : oSlug,
-            title: row[nameI] || oSlug
-          });
-        }
+    // O(1) Field Map Cache read via bejsonGaming.getLevelWorldObjects()
+    const levelObjs = bejsonGaming.getLevelWorldObjects('debug_chamber');
+    for (const obj of levelObjs) {
+      if (obj.slug === 'ped_crossbow' || String(obj.slug).startsWith('chest_tunic_')) {
+        props.push({
+          id: obj.slug,
+          x: (obj.tileX || 32) * tileUnitPx,
+          y: (obj.tileY || 24) * tileUnitPx,
+          type: obj.slug === 'ped_crossbow' ? 'pedestal' : 'chest',
+          destroyed: false,
+          itemId: obj.slug === 'ped_crossbow' ? 'shadow_crossbow' : obj.slug,
+          title: obj.name || obj.slug
+        });
       }
     }
-    const statDoc = bejsonGaming && typeof bejsonGaming.getDocument === 'function' ? bejsonGaming.getDocument('actor_stats') : null;
-    const readStat = (slugMatch, fallbackHp, fallbackAtk) => {
-      if (statDoc && Array.isArray(statDoc.Fields) && Array.isArray(statDoc.Values)) {
-        const sIdx = statDoc.Fields.findIndex(f => f.name.includes('slug'));
-        const hpIdx = statDoc.Fields.findIndex(f => f.name.includes('max_hp') || f.name.includes('health'));
-        const atkIdx = statDoc.Fields.findIndex(f => f.name.includes('attack'));
-        const row = sIdx >= 0 ? statDoc.Values.find(r => String(r[sIdx]).toLowerCase().includes(slugMatch)) : null;
-        if (row) return { hp: (hpIdx >= 0 ? Number(row[hpIdx]) : null) || fallbackHp, atk: (atkIdx >= 0 ? Number(row[atkIdx]) : null) || fallbackAtk };
-      }
-      return { hp: fallbackHp, atk: fallbackAtk };
-    };
-    const gStat = readStat('guard', 60, 15);
-    const sStat = readStat('slime', 35, 10);
+    const gStat = combatEngine.getActorStats('guard') || { maxHp: 60, baseAttack: 15 };
+    const sStat = combatEngine.getActorStats('slime') || { maxHp: 35, baseAttack: 10 };
     enemies = [
-      { id: 'e1', name: 'Guard Knight', type: 'guard', x: px - 120, y: py - 120, hp: gStat.hp, maxHp: gStat.hp, attack: gStat.atk, hurtTime: 0, knockback: { vx: 0, vy: 0 } },
-      { id: 'e2', name: 'Green Slime', type: 'slime', x: px + 120, y: py - 120, hp: sStat.hp, maxHp: sStat.hp, attack: sStat.atk, hurtTime: 0, knockback: { vx: 0, vy: 0 } }
+      { id: 'e1', name: 'Guard Knight', type: 'guard', x: px - 120, y: py - 120, hp: gStat.maxHp, maxHp: gStat.maxHp, attack: gStat.baseAttack, hurtTime: 0, knockback: { vx: 0, vy: 0 } },
+      { id: 'e2', name: 'Green Slime', type: 'slime', x: px + 120, y: py - 120, hp: sStat.maxHp, maxHp: sStat.maxHp, attack: sStat.baseAttack, hurtTime: 0, knockback: { vx: 0, vy: 0 } }
     ];
   } else if (slug === 'shadow_cave') {
-    // Shadow Cave (Home Base) 4-Quadrant Supply Pots; 0 enemy spawns inside Home Base
     props = [
       { id: 'sc_pot_nw', x: 144, y: 160, type: 'pot', destroyed: false },
       { id: 'sc_pot_ne', x: 368, y: 160, type: 'pot', destroyed: false },
@@ -496,8 +484,12 @@ function setDebugRoom(rawSlug, customSpawnX = null, customSpawnY = null) {
       { id: 'sc_pot_se', x: 368, y: 352, type: 'pot', destroyed: false }
     ];
     enemies = [];
+  } else if (slug === 'ganons_tower') {
+    // Ganon's Tower — Chamber of Rifts & Throne Room (Home World Hub, 0 hostile enemies)
+    props = [];
+    enemies = [];
   } else {
-    // Empty 8x8 Overworld Grid — Blank spatial canvas with 0 pre-populated locations or enemy clutter
+    // Corrupted Hyrule Home World — Dark & ominous domain with zero opposition
     props = [];
     enemies = [];
   }
@@ -512,7 +504,7 @@ function setDebugRoom(rawSlug, customSpawnX = null, customSpawnY = null) {
     }
   });
   const activeBtnId = slug === 'debug_chamber' ? 'btn-room-debug'
-    : (slug === 'shadow_cave' ? 'btn-room-sanctuary' : 'btn-room-cavern');
+    : (slug === 'shadow_cave' ? 'btn-room-sanctuary' : (slug === 'ganons_tower' ? 'btn-room-courtyard' : 'btn-room-cavern'));
   const activeBtn = document.getElementById(activeBtnId);
   if (activeBtn) {
     activeBtn.style.background = '#DE2626';
@@ -572,7 +564,9 @@ function initGamepadDeck() {
     knobEl.classList.add('active');
     try {
       joyEl.setPointerCapture(e.pointerId);
-    } catch (err) {}
+    } catch (err) {
+      console.warn('[Gamepad JS] setPointerCapture skipped:', err);
+    }
     updateJoystickFromCoords(e.clientX, e.clientY);
   });
 
@@ -590,7 +584,9 @@ function initGamepadDeck() {
       e.stopPropagation();
       try {
         joyEl.releasePointerCapture(e.pointerId);
-      } catch (err) {}
+      } catch (err) {
+        console.warn('[Gamepad JS] releasePointerCapture skipped on pointerup:', err);
+      }
       resetJoystick();
     }
   });
@@ -599,7 +595,9 @@ function initGamepadDeck() {
     if (activePointerId === e.pointerId) {
       try {
         joyEl.releasePointerCapture(e.pointerId);
-      } catch (err) {}
+      } catch (err) {
+        console.warn('[Gamepad JS] releasePointerCapture skipped on pointercancel:', err);
+      }
       resetJoystick();
     }
   });
@@ -750,15 +748,19 @@ function renderSubScreenOverlay() {
       });
     });
   } else {
+    const swordSpec = combatEngine.getSwordSpec(shadowEngine.equippedSwordSlug);
+    const tunicSpec = combatEngine.getTunicSpec(shadowEngine.equippedTunicSlug);
+    const shieldSpec = combatEngine.getShieldSpec(shadowEngine.equippedShieldSlug);
     const gear = [
-      { icon: '🗡️', name: 'Shadow Blade', status: 'EQUIPPED' },
-      { icon: '🛡️', name: 'Obsidian Shield', status: 'EQUIPPED' },
-      { icon: '🧤', name: 'Power Glove', status: 'IN DEBUG CHEST' },
-      { icon: '👢', name: 'Pegasus Boots', status: 'IN DEBUG CHEST' }
+      { icon: '🗡️', name: swordSpec?.displayName || 'Shadow Short Sword', status: 'EQUIPPED' },
+      { icon: '🧥', name: tunicSpec?.displayName || 'Shadow Tunic', status: 'EQUIPPED' },
+      { icon: '🛡️', name: shieldSpec?.displayName || 'Shadow Shield', status: 'EQUIPPED' },
+      { icon: '🧤', name: 'Power Glove', status: 'LOCKED' },
+      { icon: '👢', name: 'Pegasus Boots', status: 'LOCKED' }
     ];
     bodyEl.innerHTML = gear.map(g =>
       `<div style="background:#09090b;border:1px solid #27272a;border-radius:6px;padding:8px 10px;display:flex;justify-content:space-between;font-size:11px;">
-        <span>${g.icon} ${g.name}</span><span style="color:#a1a1aa;">${g.status}</span>
+        <span>${g.icon} ${g.name}</span><span style="color:${g.status === 'EQUIPPED' ? '#34d399' : '#71717a'};">${g.status}</span>
       </div>`
     ).join('');
   }
@@ -795,14 +797,10 @@ function getOverworldSector38Tile(col, row) {
       const doc = bejsonGaming.getDocument(q.key);
       if (!doc || !doc.Values || !doc.Values.length) continue;
       const row0 = doc.Values[0];
-      const fIdx = (name, fb) => {
-        const i = (doc.Fields || []).findIndex(f => f.name === name);
-        return i >= 0 ? i : fb;
-      };
       try {
-        const gMat = JSON.parse(String(row0[fIdx('chk_ground_layer_matrix_json', 9)]));
-        const dMat = JSON.parse(String(row0[fIdx('chk_decor_layer_matrix_json', 10)]));
-        const cMat = JSON.parse(String(row0[fIdx('chk_collision_bitmask_matrix_json', 12)]));
+        const gMat = JSON.parse(String(bejsonCore.getFieldValue(q.key, row0, 'chk_ground_layer_matrix_json') || '[]'));
+        const dMat = JSON.parse(String(bejsonCore.getFieldValue(q.key, row0, 'chk_decor_layer_matrix_json') || '[]'));
+        const cMat = JSON.parse(String(bejsonCore.getFieldValue(q.key, row0, 'chk_collision_bitmask_matrix_json') || '[]'));
         for (let ly = 0; ly < 16; ly++) {
           for (let lx = 0; lx < 16; lx++) {
             ground[q.oy + ly][q.ox + lx] = gMat?.[ly]?.[lx] ?? 10;
@@ -1124,24 +1122,24 @@ function initControlsAndDeck() {
     sfx.chime();
   });
   document.getElementById('btn-warp-debug')?.addEventListener('click', () => {
-    if (!isDebugMode) handleToggleDebug();
-    else setDebugRoom('debug_chamber');
+    if (!isDebugMode) { setDebugMsg('ENABLE DEBUG MODE TO WARP'); return; }
+    setDebugRoom('debug_chamber');
     setDebugMsg('WARPED -> DEBUG CHAMBER');
   });
   document.getElementById('btn-warp-cave')?.addEventListener('click', () => {
-    if (isDebugMode) handleToggleDebug();
+    if (!isDebugMode) { setDebugMsg('ENABLE DEBUG MODE TO WARP'); return; }
     setDebugRoom('shadow_cave', 256, 256);
     setDebugMsg('WARPED -> SHADOW CAVE');
   });
   document.getElementById('btn-warp-overworld')?.addEventListener('click', () => {
-    if (isDebugMode) handleToggleDebug();
+    if (!isDebugMode) { setDebugMsg('ENABLE DEBUG MODE TO WARP'); return; }
     setDebugRoom('overworld_grid', 1792, 1808);
-    setDebugMsg('WARPED -> OVERWORLD 8x8');
+    setDebugMsg('WARPED -> CORRUPTED HYRULE');
   });
   document.getElementById('btn-warp-castle')?.addEventListener('click', () => {
-    if (isDebugMode) handleToggleDebug();
-    setDebugRoom('overworld_grid', 256, 3912);
-    setDebugMsg('WARPED -> CASTLE EXT. (0x38)');
+    if (!isDebugMode) { setDebugMsg('ENABLE DEBUG MODE TO WARP'); return; }
+    setDebugRoom('ganons_tower', 256, 408);
+    setDebugMsg('WARPED -> GANON\'S TOWER');
   });
 
   // Inventory Sub-Screen Listeners
@@ -1168,6 +1166,7 @@ function initControlsAndDeck() {
     renderSpatialMapOverlay();
   });
   document.getElementById('btn-spatial-warp-home')?.addEventListener('click', () => {
+    if (!isDebugMode) return;
     setDebugRoom('shadow_cave', 256, 256);
     toggleSpatialMapOverlay(true);
   });
@@ -1405,6 +1404,8 @@ async function bootVanillaEngine() {
     { key: 'actors', url: new URL('actors/actors.105.bejson', rawBase).href },
     { key: 'actor_stats', url: new URL('actor_stats/actor_stats.105.bejson', rawBase).href },
     { key: 'items', url: new URL('items/items.105.bejson', rawBase).href },
+    { key: 'weapons_combat_registry', url: new URL('items/weapons_combat_registry.105a.bejson', rawBase).href },
+    { key: 'biomes', url: new URL('biomes/biomes.105.bejson', rawBase).href },
     { key: 'sprites', url: new URL('sprites/sprites_manifest.105a.bejson', rawBase).href },
     { key: 'tiles', url: new URL('tiles/tiles_manifest.105a.bejson', rawBase).href },
     { key: 'audio', url: new URL('audio/audio_manifest.105a.bejson', rawBase).href },
@@ -1412,12 +1413,23 @@ async function bootVanillaEngine() {
     { key: 'events', url: new URL('events/events.105.bejson', rawBase).href },
     { key: 'objects', url: new URL('objects/objects.105.bejson', rawBase).href },
     { key: 'object_rules', url: new URL('object_rules/object_rules.105.bejson', rawBase).href },
+    { key: 'dialogs', url: new URL('dialogs/dialogs.105a.bejson', rawBase).href },
+    { key: 'quests', url: new URL('quests/quests.105a.bejson', rawBase).href },
+    { key: 'world_state', url: new URL('world_state/world_state.105a.bejson', rawBase).href },
+    { key: 'triggers', url: new URL('triggers/triggers.105a.bejson', rawBase).href },
+    { key: 'cutscenes', url: new URL('cutscenes/cutscenes.105a.bejson', rawBase).href },
     { key: 'chunk', url: new URL('chunks/cave_chunk_0_0.105.bejson', rawBase).href },
+    { key: 'ganons_tower_chunk', url: new URL('chunks/ganons_tower_chunk_0_0.105.bejson', rawBase).href },
+    { key: 'overworld_sw_sectors', url: new URL('chunks/overworld_sw_sectors.105a.bejson', rawBase).href },
     { key: 'overworld_chunk', url: new URL('chunks/overworld_grid_chunk_0_3.105a.bejson', rawBase).href },
     { key: 'overworld_chunk_0_2', url: new URL('chunks/overworld_grid_chunk_0_2.105a.bejson', rawBase).href },
     { key: 'overworld_chunk_1_2', url: new URL('chunks/overworld_grid_chunk_1_2.105a.bejson', rawBase).href },
     { key: 'overworld_chunk_0_3', url: new URL('chunks/overworld_grid_chunk_0_3.105a.bejson', rawBase).href },
     { key: 'overworld_chunk_1_3', url: new URL('chunks/overworld_grid_chunk_1_3.105a.bejson', rawBase).href },
+    { key: 'dim_oot_sectors', url: new URL('chunks/dim_oot_sectors.105a.bejson', rawBase).href },
+    { key: 'dim_ww_sectors', url: new URL('chunks/dim_ww_sectors.105a.bejson', rawBase).href },
+    { key: 'dim_alttp_sectors', url: new URL('chunks/dim_alttp_sectors.105a.bejson', rawBase).href },
+    { key: 'dim_tp_sectors', url: new URL('chunks/dim_tp_sectors.105a.bejson', rawBase).href },
     { key: 'debug_chunk', url: new URL('chunks/debug_chunk_0_0.105.bejson', rawBase).href }
   ];
 
@@ -1432,15 +1444,34 @@ async function bootVanillaEngine() {
       console.warn(`[Vanilla Mirror] Failed loading ${f.url}:`, err);
     }
   }
-  // Bind loaded BEJSON registries for runtime lookup (portals, events, audio, objects, object_rules, chunks)
+
+  // Hydrate Combat, World State & Dialog engines from BEJSON tables (O(1) Field Map Cache)
+  combatEngine.loadFromDocuments(
+    bejsonGaming.getDocument('weapons_combat_registry'),
+    bejsonGaming.getDocument('items'),
+    bejsonGaming.getDocument('actor_stats')
+  );
+  shadowEngine.syncDefaultsFromCombatEngine();
+  worldState.loadFromDocuments(
+    bejsonGaming.getDocument('world_state'),
+    bejsonGaming.getDocument('quests')
+  );
+  dialogEngine.loadFromDocument(bejsonGaming.getDocument('dialogs'));
+
+  // Bind loaded BEJSON registries for runtime lookup
   window.__BEJSON_RUNTIME__ = {
     portals: bejsonGaming.getDocument('portals'),
     events: bejsonGaming.getDocument('events'),
     audio: bejsonGaming.getDocument('audio'),
     objects: bejsonGaming.getDocument('objects'),
     object_rules: bejsonGaming.getDocument('object_rules'),
+    weapons_combat_registry: bejsonGaming.getDocument('weapons_combat_registry'),
+    dialogs: bejsonGaming.getDocument('dialogs'),
+    quests: bejsonGaming.getDocument('quests'),
+    world_state: bejsonGaming.getDocument('world_state'),
     chunks: {
       shadow_cave: bejsonGaming.getDocument('chunk'),
+      ganons_tower: bejsonGaming.getDocument('ganons_tower_chunk'),
       overworld_grid: bejsonGaming.getDocument('overworld_chunk'),
       debug_chamber: bejsonGaming.getDocument('debug_chunk')
     }
@@ -1583,13 +1614,17 @@ function updatePhysics() {
   px = nextPx;
   py = nextPy;
 
-  // Threshold Doorway Transitions: Shadow Cave (Supertile 0x00) <-> Empty 8x8 Overworld Grid (Sector 0x1B)
+  // Threshold Doorway Transitions: Shadow Cave <-> Corrupted Hyrule Overworld <-> Ganon's Tower
   if (currentLevelSlug === 'shadow_cave' && py >= 468 && Math.abs(px - 256) < 28) {
     const out = spatialWorldEngine.exitShadowCaveToOverworld();
     setDebugRoom('overworld_grid', out.spawnX, out.spawnY);
+  } else if (currentLevelSlug === 'ganons_tower' && py >= 468 && Math.abs(px - 256) < 32) {
+    setDebugRoom('overworld_grid', 256, 3912);
   } else if (currentLevelSlug === 'overworld_grid' && Math.abs(px - 1792) < 24 && Math.abs(py - 1784) < 16) {
     const inside = spatialWorldEngine.enterShadowCaveFromOverworld(px, py);
     setDebugRoom('shadow_cave', inside.spawnX, inside.spawnY);
+  } else if (currentLevelSlug === 'overworld_grid' && Math.abs(px - 256) < 28 && Math.abs(py - 3792) < 18) {
+    setDebugRoom('ganons_tower', 256, 408);
   }
 
   // Sheathing & Charging Logic
@@ -1929,20 +1964,21 @@ function render() {
   const maxRow = Math.min(tilesH - 1, Math.ceil((camY + viewportWorldH) / tileUnitPx) + 1);
 
   const isShadowCave = currentLevelSlug === 'shadow_cave';
+  const isGanonsTower = currentLevelSlug === 'ganons_tower';
 
   for (let r = minRow; r <= maxRow; r++) {
     for (let c = minCol; c <= maxCol; c++) {
       const tx = c * tileUnitPx;
       const ty = r * tileUnitPx;
       const isBoundary = r === 0 || r === tilesH - 1 || c === 0 || c === tilesW - 1;
-      const isSouthExitGap = isShadowCave && r === tilesH - 1 && c >= 15 && c <= 17;
+      const isSouthExitGap = (isShadowCave || isGanonsTower) && r === tilesH - 1 && c >= 15 && c <= 17;
 
       if (isBoundary && !isSouthExitGap) {
-        ctx.fillStyle = isShadowCave ? '#1f1924' : '#1c281e';
+        ctx.fillStyle = isGanonsTower ? '#180c12' : (isShadowCave ? '#1f1924' : '#140c14');
         ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
-        ctx.fillStyle = isShadowCave ? '#2d2436' : '#2d4232';
+        ctx.fillStyle = isGanonsTower ? '#2b121b' : (isShadowCave ? '#2d2436' : '#241422');
         ctx.fillRect(tx + 2, ty + 2, tileUnitPx - 4, 12);
-        ctx.strokeStyle = isShadowCave ? '#110c17' : '#0f1710';
+        ctx.strokeStyle = '#09060b';
         ctx.lineWidth = 1;
         ctx.strokeRect(tx, ty, tileUnitPx, tileUnitPx);
       } else if (currentLevelSlug === 'debug_chamber') {
@@ -1968,8 +2004,23 @@ function render() {
           ctx.fillStyle = alt ? '#b45309' : '#92400e';
           ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
         }
+      } else if (isGanonsTower) {
+        // Ganon's Tower: Obsidian Sanctuary Floor & Crimson Throne Carpet
+        const isCarpet = c >= 14 && c <= 17 && r >= 6;
+        if (isCarpet) {
+          ctx.fillStyle = '#5c0c14';
+          ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
+          ctx.fillStyle = '#8a141d';
+          ctx.fillRect(tx + 2, ty + 1, tileUnitPx - 4, tileUnitPx - 2);
+        } else {
+          const alt = (r + c) % 2 === 0;
+          ctx.fillStyle = alt ? '#1a1522' : '#14101b';
+          ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
+          ctx.strokeStyle = '#291f36';
+          ctx.lineWidth = 0.5;
+          ctx.strokeRect(tx + 0.5, ty + 0.5, tileUnitPx - 1, tileUnitPx - 1);
+        }
       } else if (isShadowCave) {
-        // Supertile 0x00: Shadow Cave (Home Base) — 32x32 metatiles (512x512 px) with 4 Quadrants
         const isCenterPath = c >= 15 && c <= 17 && r >= 14;
         if (isCenterPath) {
           ctx.fillStyle = '#7f1d1d';
@@ -1984,7 +2035,6 @@ function render() {
           ctx.lineWidth = 0.5;
           ctx.strokeRect(tx + 1, ty + 1, tileUnitPx - 2, tileUnitPx - 2);
         }
-        // Subtle 256px Quadrant dividing lines (c === 16 or r === 16)
         if (c === 16 || r === 16) {
           ctx.strokeStyle = 'rgba(245, 158, 11, 0.16)';
           ctx.lineWidth = 1;
@@ -2143,13 +2193,18 @@ function render() {
             ctx.fillRect(tx + 7, ty + 7, 2, 2);
           }
         } else {
-          ctx.fillStyle = altGrass ? '#1e3a24' : '#19311e';
+          // Corrupted Hyrule Home World — Dark & ominous blighted terrain
+          ctx.fillStyle = altGrass ? '#181421' : '#13101a';
           ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
+          if ((c * 11 + r * 7) % 13 === 0) {
+            ctx.fillStyle = 'rgba(127, 29, 29, 0.35)';
+            ctx.fillRect(tx + 5, ty + 6, 3, 2);
+          }
         }
 
         // 512px Sector Boundary Grid Marker (every 32 metatiles)
         if (c % 32 === 0 || r % 32 === 0) {
-          ctx.strokeStyle = 'rgba(52, 211, 153, 0.22)';
+          ctx.strokeStyle = 'rgba(222, 38, 38, 0.18)';
           ctx.lineWidth = 1;
           ctx.strokeRect(tx, ty, tileUnitPx, tileUnitPx);
         }
@@ -2157,8 +2212,30 @@ function render() {
     }
   }
 
-  // Render Shadow Cave Home Base Altar or Overworld Sector 0x1B Threshold Entrance
-  if (isShadowCave) {
+  // Render Shadow Cave Home Base Altar, Ganon's Tower Chamber of Rifts, or Overworld Thresholds
+  if (isGanonsTower) {
+    ctx.fillStyle = '#180c12';
+    ctx.fillRect(256 - 48, 88, 96, 44);
+    ctx.strokeStyle = '#DE2626';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(256 - 48, 88, 96, 44);
+    ctx.fillStyle = '#DE2626';
+    ctx.font = 'bold 8px monospace';
+    ctx.fillText("GANON'S TOWER", 256 - 34, 106);
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = '7px monospace';
+    ctx.fillText('CHAMBER OF RIFTS', 256 - 36, 120);
+    // 4 Dormant Rift Pedestals (dimensions remain sealed until enabled)
+    [136, 192, 320, 376].forEach(pedX => {
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(pedX - 10, 232, 20, 18);
+      ctx.strokeStyle = '#52525b';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pedX - 10, 232, 20, 18);
+    });
+    ctx.fillStyle = '#DE2626';
+    ctx.fillRect(256 - 16, 480, 32, 12);
+  } else if (isShadowCave) {
     ctx.fillStyle = '#18181b';
     ctx.fillRect(256 - 32, 112, 64, 32);
     ctx.strokeStyle = '#f59e0b';
@@ -2170,7 +2247,6 @@ function render() {
     ctx.fillStyle = '#a1a1aa';
     ctx.font = '7px monospace';
     ctx.fillText('HOME BASE · 0x00', 256 - 30, 138);
-    // South Exit Threshold Mat
     ctx.fillStyle = '#f59e0b';
     ctx.fillRect(256 - 16, 480, 32, 12);
   } else if (currentLevelSlug === 'overworld_grid') {
@@ -2550,10 +2626,12 @@ function render() {
   const spatialSnap = spatialWorldEngine.getTelemetrySnapshot(Math.round(px), Math.round(py));
   ctx.fillStyle = '#09090b';
   ctx.fillRect(0, canvas.height - 24, canvas.width, 24);
-  ctx.fillStyle = '#10b981';
+  ctx.fillStyle = '#DE2626';
   ctx.font = '10px monospace';
-  if (spatialSnap.domain === 'OVERWORLD') {
-    ctx.fillText(`OVERWORLD SEC ${spatialSnap.sectorHex} (${spatialSnap.sectorCol},${spatialSnap.sectorRow}) | XY:(${Math.round(px)},${Math.round(py)})`, 12, canvas.height - 8);
+  if (currentLevelSlug === 'ganons_tower') {
+    ctx.fillText(`GANON'S TOWER [CHAMBER OF RIFTS] | XY:(${Math.round(px)},${Math.round(py)})`, 12, canvas.height - 8);
+  } else if (spatialSnap.domain === 'OVERWORLD') {
+    ctx.fillText(`CORRUPTED HYRULE SEC ${spatialSnap.sectorHex} (${spatialSnap.sectorCol},${spatialSnap.sectorRow}) | XY:(${Math.round(px)},${Math.round(py)})`, 12, canvas.height - 8);
   } else if (spatialSnap.domain === 'UNDERWORLD') {
     ctx.fillText(`SHADOW CAVE [ST ${spatialSnap.supertileHex} · Q:${spatialSnap.quadrantLabel}] | XY:(${Math.round(px)},${Math.round(py)})`, 12, canvas.height - 8);
   } else {

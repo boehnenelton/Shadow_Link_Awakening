@@ -217,65 +217,109 @@ export const SettingsModal: React.FC<Props> = ({
                 </div>
               </div>
 
-              {/* Realm Warps */}
-              <div className="bg-zinc-950 p-3.5 border border-white/10 rounded-xl space-y-2.5">
-                <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
-                  QUICK WARP LOCATIONS
+              {/* Realm Warps (Debug Mode Only) */}
+              {isDebugMode && (
+                <div className="bg-zinc-950 p-3.5 border border-white/10 rounded-xl space-y-2.5">
+                  <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+                    QUICK WARP LOCATIONS
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={() => {
+                        if (onToggleDebugMode) onToggleDebugMode(true);
+                        setDebugStatusMsg('WARPED -> DEBUG CHAMBER');
+                      }}
+                      className="px-3 py-2 text-[10px] font-bold font-mono bg-black text-zinc-200 border border-white/15 hover:border-white/40 rounded-lg cursor-pointer"
+                    >
+                      DEBUG ROOM
+                    </button>
+                    <button
+                      onClick={() => {
+                        bejsonEngine.currentLevelSlug = 'shadow_cave';
+                        bejsonEngine.playerX = 256;
+                        bejsonEngine.playerY = 256;
+                        bejsonEngine.cutsceneVM.notifyLevelChanged('shadow_cave');
+                        setDebugStatusMsg('WARPED -> SHADOW CAVE');
+                        soundEngine.playChimeSFX();
+                      }}
+                      className="px-3 py-2 text-[10px] font-bold font-mono bg-black text-zinc-200 border border-white/15 hover:border-white/40 rounded-lg cursor-pointer"
+                    >
+                      SHADOW CAVE
+                    </button>
+                    <button
+                      onClick={() => {
+                        bejsonEngine.currentLevelSlug = 'overworld_grid';
+                        bejsonEngine.playerX = 1792;
+                        bejsonEngine.playerY = 1808;
+                        bejsonEngine.cutsceneVM.notifyLevelChanged('overworld_grid');
+                        setDebugStatusMsg('WARPED -> OVERWORLD 8x8');
+                        soundEngine.playChimeSFX();
+                      }}
+                      className="px-3 py-2 text-[10px] font-bold font-mono bg-black text-zinc-200 border border-white/15 hover:border-white/40 rounded-lg cursor-pointer"
+                    >
+                      OVERWORLD
+                    </button>
+                    <button
+                      onClick={() => {
+                        bejsonEngine.currentLevelSlug = 'overworld_grid';
+                        bejsonEngine.playerX = 256;
+                        bejsonEngine.playerY = 3912;
+                        bejsonEngine.cutsceneVM.notifyLevelChanged('overworld_grid');
+                        setDebugStatusMsg('WARPED -> CASTLE EXT. (0x38)');
+                        soundEngine.playChimeSFX();
+                      }}
+                      className="px-3 py-2 text-[10px] font-bold font-mono bg-black text-white border border-[#DE2626] hover:bg-[#DE2626] rounded-lg cursor-pointer transition-colors"
+                    >
+                      CASTLE 0x38
+                    </button>
+                    <button
+                      onClick={() => {
+                        bejsonEngine.currentLevelSlug = 'ganons_tower';
+                        bejsonEngine.playerX = 256;
+                        bejsonEngine.playerY = 448;
+                        bejsonEngine.cutsceneVM.notifyLevelChanged('ganons_tower');
+                        setDebugStatusMsg("WARPED -> GANON'S TOWER");
+                        soundEngine.playChimeSFX();
+                        onClose();
+                      }}
+                      className="col-span-2 px-3 py-2 text-[10px] font-bold font-mono bg-[#DE2626] hover:bg-red-700 text-white border border-[#DE2626] rounded-lg cursor-pointer transition-colors"
+                    >
+                      GANON&apos;S TOWER (CHAMBER OF RIFTS)
+                    </button>
+                  </div>
+                  <div className="pt-1 border-t border-white/10">
+                    <div className="text-[9px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">
+                      DIMENSION MAPS (PORTALS DISABLED)
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {bejsonEngine.getOverworldMapList().filter(m => m.dimensionIndex > 0).map(dim => (
+                        <button
+                          key={dim.slug}
+                          disabled={!dim.enabled}
+                          onClick={() => {
+                            if (!dim.enabled) return;
+                            bejsonEngine.currentLevelSlug = dim.slug;
+                            bejsonEngine.playerX = 2048;
+                            bejsonEngine.playerY = 2048;
+                            bejsonEngine.cutsceneVM.notifyLevelChanged(dim.slug);
+                            setDebugStatusMsg(`WARPED -> ${dim.shortLabel}`);
+                            soundEngine.playChimeSFX();
+                            onClose();
+                          }}
+                          className={`px-2 py-1.5 text-[9px] font-bold font-mono rounded-lg border transition-colors ${
+                            dim.enabled
+                              ? 'bg-black text-zinc-200 border-white/15 hover:border-[#DE2626] cursor-pointer'
+                              : 'bg-black/40 text-zinc-600 border-zinc-900 cursor-not-allowed'
+                          }`}
+                          title={dim.enabled ? dim.title : `${dim.title} (Disabled)`}
+                        >
+                          {dim.shortLabel}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => {
-                      if (onToggleDebugMode) onToggleDebugMode(true);
-                      setDebugStatusMsg('WARPED -> DEBUG CHAMBER');
-                    }}
-                    className="px-3 py-2 text-[10px] font-bold font-mono bg-black text-zinc-200 border border-white/15 hover:border-white/40 rounded-lg cursor-pointer"
-                  >
-                    DEBUG ROOM
-                  </button>
-                  <button
-                    onClick={() => {
-                      if (isDebugMode && onToggleDebugMode) onToggleDebugMode(false);
-                      bejsonEngine.currentLevelSlug = 'shadow_cave';
-                      bejsonEngine.playerX = 256;
-                      bejsonEngine.playerY = 256;
-                      bejsonEngine.cutsceneVM.notifyLevelChanged('shadow_cave');
-                      setDebugStatusMsg('WARPED -> SHADOW CAVE');
-                      soundEngine.playChimeSFX();
-                    }}
-                    className="px-3 py-2 text-[10px] font-bold font-mono bg-black text-zinc-200 border border-white/15 hover:border-white/40 rounded-lg cursor-pointer"
-                  >
-                    SHADOW CAVE
-                  </button>
-                  <button
-                    onClick={() => {
-                      if (isDebugMode && onToggleDebugMode) onToggleDebugMode(false);
-                      bejsonEngine.currentLevelSlug = 'overworld_grid';
-                      bejsonEngine.playerX = 1792;
-                      bejsonEngine.playerY = 1808;
-                      bejsonEngine.cutsceneVM.notifyLevelChanged('overworld_grid');
-                      setDebugStatusMsg('WARPED -> OVERWORLD 8x8');
-                      soundEngine.playChimeSFX();
-                    }}
-                    className="px-3 py-2 text-[10px] font-bold font-mono bg-black text-zinc-200 border border-white/15 hover:border-white/40 rounded-lg cursor-pointer"
-                  >
-                    OVERWORLD
-                  </button>
-                  <button
-                    onClick={() => {
-                      if (isDebugMode && onToggleDebugMode) onToggleDebugMode(false);
-                      bejsonEngine.currentLevelSlug = 'overworld_grid';
-                      bejsonEngine.playerX = 256;
-                      bejsonEngine.playerY = 3912;
-                      bejsonEngine.cutsceneVM.notifyLevelChanged('overworld_grid');
-                      setDebugStatusMsg('WARPED -> CASTLE EXT. (0x38)');
-                      soundEngine.playChimeSFX();
-                    }}
-                    className="px-3 py-2 text-[10px] font-bold font-mono bg-black text-white border border-[#DE2626] hover:bg-[#DE2626] rounded-lg cursor-pointer transition-colors"
-                  >
-                    CASTLE 0x38
-                  </button>
-                </div>
-              </div>
+              )}
 
               {/* Story State & Intro Replay */}
               <div className="bg-zinc-950 p-3.5 border border-white/10 rounded-xl space-y-2.5">

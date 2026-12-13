@@ -16,27 +16,44 @@ import { X, MapPin, Compass, Layers, Home } from 'lucide-react';
 interface Props {
   isOpen: boolean;
   onClose: () => void;
+  isDebugMode?: boolean;
 }
 
-export const WorldMapOverlay: React.FC<Props> = ({ isOpen, onClose }) => {
-  const isCurrentlyOverworld = bejsonEngine.currentLevelSlug === 'overworld_grid';
+export const WorldMapOverlay: React.FC<Props> = ({ isOpen, onClose, isDebugMode = false }) => {
+  const isCurrentlyOverworld = bejsonEngine.isOverworldLevel(bejsonEngine.currentLevelSlug);
   const [viewMode, setViewMode] = useState<'OVERWORLD' | 'UNDERWORLD'>(
     isCurrentlyOverworld ? 'OVERWORLD' : 'UNDERWORLD'
+  );
+  const [viewedOverworldSlug, setViewedOverworldSlug] = useState<string>(
+    isCurrentlyOverworld && bejsonEngine.isLevelEnabled(bejsonEngine.currentLevelSlug)
+      ? bejsonEngine.currentLevelSlug
+      : 'overworld_grid'
   );
   const [perspectiveTilt, setPerspectiveTilt] = useState<boolean>(false);
   const [selectedSectorId, setSelectedSectorId] = useState<number | null>(null);
 
   useEffect(() => {
     if (isOpen) {
-      setViewMode(bejsonEngine.currentLevelSlug === 'overworld_grid' ? 'OVERWORLD' : 'UNDERWORLD');
+      const inOw = bejsonEngine.isOverworldLevel(bejsonEngine.currentLevelSlug);
+      setViewMode(inOw ? 'OVERWORLD' : 'UNDERWORLD');
+      setViewedOverworldSlug(
+        inOw && bejsonEngine.isLevelEnabled(bejsonEngine.currentLevelSlug)
+          ? bejsonEngine.currentLevelSlug
+          : 'overworld_grid'
+      );
       setSelectedSectorId(null);
     }
   }, [isOpen]);
 
   if (!isOpen) return null;
 
+  const overworldMaps = bejsonEngine.getOverworldMapList();
+  const enabledOverworldMaps = overworldMaps.filter(m => m.enabled);
+  const viewedMapInfo = overworldMaps.find(m => m.slug === viewedOverworldSlug) || overworldMaps[0];
+  const isViewingActiveMap = bejsonEngine.currentLevelSlug === viewedOverworldSlug;
+
   const populatedMap = new Map(
-    bejsonEngine.getAllPopulatedOverworldSectors().map(s => [s.sectorId, s])
+    bejsonEngine.getAllPopulatedOverworldSectors(viewedOverworldSlug).map(s => [s.sectorId, s])
   );
 
   const getBiomeCellStyle = (biomeSlug: string): string => {
@@ -53,6 +70,8 @@ export const WorldMapOverlay: React.FC<Props> = ({ isOpen, onClose }) => {
         return 'bg-sky-950/75 border-sky-500/80 text-sky-200';
       case 'basalt_coast':
         return 'bg-blue-950/80 border-cyan-500/75 text-cyan-200';
+      case 'ganons_tower_spire':
+        return 'bg-[#DE2626]/35 border-[#DE2626] text-white';
       case 'citadel_grounds':
         return 'bg-zinc-900 border-[#DE2626] text-white';
       case 'dark_grass':
@@ -63,6 +82,8 @@ export const WorldMapOverlay: React.FC<Props> = ({ isOpen, onClose }) => {
   };
 
   const warpToOverworldSector = (sectorId: number) => {
+    if (!isDebugMode) return;
+    if (!bejsonEngine.isLevelEnabled(viewedOverworldSlug)) return;
     const col = sectorId & 0x07;
     const row = (sectorId >> 3) & 0x07;
     const baseC = col * 32;
@@ -71,10 +92,13 @@ export const WorldMapOverlay: React.FC<Props> = ({ isOpen, onClose }) => {
     // Locate safe walkable road/ground tile near center (special safe points for Home & Castle)
     let targetC = baseC + 15;
     let targetR = baseR + 15;
-    if (sectorId === SPATIAL_CONSTANTS.HOME_OVERWORLD_SECTOR_ID) {
+    if (viewedOverworldSlug === 'overworld_grid' && sectorId === SPATIAL_CONSTANTS.HOME_OVERWORLD_SECTOR_ID) {
       targetC = 112;
       targetR = 114;
-    } else if (sectorId === 0x38) {
+    } else if (viewedOverworldSlug === 'overworld_grid' && sectorId === 0x1c) {
+      targetC = 144;
+      targetR = 119;
+    } else if (viewedOverworldSlug === 'overworld_grid' && sectorId === 0x38) {
       targetC = 16;
       targetR = 247;
     } else {
@@ -85,7 +109,7 @@ export const WorldMapOverlay: React.FC<Props> = ({ isOpen, onClose }) => {
             const tc = baseC + 15 + dx;
             const tr = baseR + 15 + dy;
             if (tc < baseC + 2 || tc > baseC + 29 || tr < baseR + 2 || tr > baseR + 29) continue;
-            const t = bejsonEngine.getOverworldTile(tc, tr);
+            const t = bejsonEngine.getOverworldTile(tc, tr, viewedOverworldSlug);
             if (t && !t.solid && (t.ground === 1 || t.ground === 2 || t.ground === 5 || t.ground === 6 || t.ground === 9 || t.ground === 25)) {
               targetC = tc;
               targetR = tr;
@@ -97,12 +121,15 @@ export const WorldMapOverlay: React.FC<Props> = ({ isOpen, onClose }) => {
     }
 
     soundEngine.playChimeSFX();
-    bejsonEngine.currentLevelSlug = 'overworld_grid';
+    bejsonEngine.currentLevelSlug = viewedOverworldSlug;
     bejsonEngine.playerX = targetC * 16 + 8;
     bejsonEngine.playerY = targetR * 16 + 8;
     spatialWorldEngine.activeDomain = 'OVERWORLD';
     spatialWorldEngine.activeSectorId = sectorId;
-    spatialWorldEngine.markOverworldSectorVisited(sectorId);
+    if (viewedOverworldSlug === 'overworld_grid') {
+      spatialWorldEngine.markOverworldSectorVisited(sectorId);
+    }
+    bejsonEngine.cutsceneVM.notifyLevelChanged(viewedOverworldSlug);
     onClose();
   };
 
@@ -138,6 +165,8 @@ export const WorldMapOverlay: React.FC<Props> = ({ isOpen, onClose }) => {
             <span className="text-[10px] sm:text-xs text-zinc-400 font-bold truncate">
               {viewMode === 'OVERWORLD'
                 ? `4096x4096 PX · ${populatedMap.size}/64 CRAFTED SECTORS`
+                : bejsonEngine.currentLevelSlug === 'ganons_tower'
+                ? "GANON'S TOWER · CHAMBER OF RIFTS"
                 : 'SUPERTILE 0x00 · SHADOW CAVE'}
             </span>
           </div>
@@ -168,13 +197,48 @@ export const WorldMapOverlay: React.FC<Props> = ({ isOpen, onClose }) => {
 
         {viewMode === 'OVERWORLD' ? (
           <div className="flex flex-col gap-3">
+            {/* Dimension Switcher (only shown when multiple maps are enabled) */}
+            {enabledOverworldMaps.length > 1 && (
+              <div className="grid grid-cols-5 gap-1 bg-black border border-zinc-800 p-1 rounded">
+                {overworldMaps.map(m => {
+                  const isActiveTab = m.slug === viewedOverworldSlug;
+                  const isPlayerMap = m.slug === bejsonEngine.currentLevelSlug;
+                  return (
+                    <button
+                      key={m.slug}
+                      type="button"
+                      disabled={!m.enabled}
+                      onClick={() => {
+                        if (!m.enabled) return;
+                        soundEngine.playChimeSFX();
+                        setViewedOverworldSlug(m.slug);
+                        setSelectedSectorId(null);
+                      }}
+                      className={`py-1.5 px-1 rounded text-[9px] font-bold uppercase transition-colors border truncate ${
+                        !m.enabled
+                          ? 'bg-zinc-950/50 text-zinc-700 border-zinc-900 cursor-not-allowed'
+                          : isActiveTab
+                          ? 'bg-[#DE2626] text-white border-[#DE2626] cursor-pointer'
+                          : isPlayerMap
+                          ? 'bg-zinc-900 text-white border-white/40 hover:border-white cursor-pointer'
+                          : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-600 cursor-pointer'
+                      }`}
+                      title={m.enabled ? m.title : `${m.title} (Disabled)`}
+                    >
+                      {m.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {/* Sub-Toolbar for Mode 7 Affine Perspective vs 2D Ortho */}
             <div className="flex flex-wrap items-center justify-between gap-2 bg-zinc-900/90 border border-zinc-800 px-3 py-1.5 rounded text-[10px]">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-zinc-400">
-                  ACTIVE:{' '}
-                  <strong className="text-emerald-400">
-                    {populatedMap.get(activeSectorId)?.title || `0x${activeSectorId.toString(16).toUpperCase().padStart(2, '0')}`}
+                  MAP:{' '}
+                  <strong className="text-white">
+                    {viewedMapInfo.title}
                   </strong>
                 </span>
                 <span className="text-zinc-400">
@@ -201,14 +265,15 @@ export const WorldMapOverlay: React.FC<Props> = ({ isOpen, onClose }) => {
                 }}
               >
                 {spatialWorldEngine.overworldSectors.map(sec => {
-                  const isPlayerHere = isCurrentlyOverworld && sec.sectorId === activeSectorId;
-                  const isHomeSector = sec.sectorId === SPATIAL_CONSTANTS.HOME_OVERWORLD_SECTOR_ID;
-                  const isVisited = spatialWorldEngine.isOverworldSectorVisited(sec.sectorId);
+                  const isPlayerHere = isViewingActiveMap && sec.sectorId === activeSectorId;
+                  const isHomeSector = viewedOverworldSlug === 'overworld_grid' && sec.sectorId === SPATIAL_CONSTANTS.HOME_OVERWORLD_SECTOR_ID;
+                  const isVisited = viewedOverworldSlug === 'overworld_grid' && spatialWorldEngine.isOverworldSectorVisited(sec.sectorId);
                   const crafted = populatedMap.get(sec.sectorId);
                   const isSelected = selectedSectorId === sec.sectorId;
                   const hexId = sec.sectorId.toString(16).toUpperCase().padStart(2, '0');
                   const shortLabel = crafted
                     ? crafted.title
+                        .replace("Ganon's Tower — Dark Pinnacle", 'GANON TWR')
                         .replace('SW Citadel Exterior', 'CITADEL')
                         .replace('Shadow Cave Highlands', 'CAVE')
                         .replace('Obsidian Watchpath', 'WATCHPATH')
@@ -230,14 +295,10 @@ export const WorldMapOverlay: React.FC<Props> = ({ isOpen, onClose }) => {
                       type="button"
                       key={sec.sectorId}
                       onClick={() => {
-                        if (crafted) {
-                          soundEngine.playChimeSFX();
-                          setSelectedSectorId(sec.sectorId);
-                        }
+                        soundEngine.playChimeSFX();
+                        setSelectedSectorId(sec.sectorId);
                       }}
-                      className={`h-11 rounded border flex flex-col items-center justify-between p-1 text-[8px] relative transition-all ${
-                        crafted ? 'cursor-pointer hover:brightness-125' : 'cursor-default'
-                      } ${
+                      className={`h-11 rounded border flex flex-col items-center justify-between p-1 text-[8px] relative transition-all cursor-pointer hover:brightness-125 ${
                         isSelected
                           ? 'ring-2 ring-white scale-105 z-10'
                           : ''
@@ -248,9 +309,9 @@ export const WorldMapOverlay: React.FC<Props> = ({ isOpen, onClose }) => {
                           ? getBiomeCellStyle(crafted.biomeSlug)
                           : isVisited
                           ? 'bg-emerald-950/30 border-emerald-700/50'
-                          : 'bg-zinc-950/70 border-zinc-800/60 opacity-45'
+                          : 'bg-zinc-950/70 border-zinc-800/60 opacity-60 hover:opacity-100'
                       }`}
-                      title={crafted ? `${crafted.title} (${crafted.biomeSlug})` : sec.title}
+                      title={crafted ? `${crafted.title} (${crafted.biomeSlug})` : `${viewedMapInfo.shortLabel} · Sector 0x${hexId} (Empty)`}
                     >
                       <div className="w-full flex justify-between items-center text-[6.5px] opacity-80">
                         <span>{hexId}</span>
@@ -278,27 +339,37 @@ export const WorldMapOverlay: React.FC<Props> = ({ isOpen, onClose }) => {
               </div>
 
               {/* Selected Sector Inspector & Tour Warp Bar */}
-              {selectedMeta ? (
+              {selectedSectorId !== null ? (
                 <div className="w-full bg-black/80 border border-[#DE2626] rounded px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[10px]">
                   <div className="flex flex-col">
                     <span className="text-white font-bold uppercase">
-                      {selectedMeta.title} [0x{selectedMeta.sectorId.toString(16).toUpperCase().padStart(2, '0')}]
+                      {selectedMeta
+                        ? `${selectedMeta.title} [0x${selectedMeta.sectorId.toString(16).toUpperCase().padStart(2, '0')}]`
+                        : `${viewedMapInfo.shortLabel} · EMPTY SECTOR [0x${selectedSectorId.toString(16).toUpperCase().padStart(2, '0')}]`}
                     </span>
                     <span className="text-zinc-400 text-[9px] uppercase">
-                      BIOME: {selectedMeta.biomeSlug.replace(/_/g, ' ')} · GRID ({selectedMeta.col}, {selectedMeta.row})
+                      {selectedMeta
+                        ? `BIOME: ${selectedMeta.biomeSlug.replace(/_/g, ' ')} · GRID (${selectedMeta.col}, ${selectedMeta.row})`
+                        : `EMPTY CANVAS · GRID (${selectedSectorId & 7}, ${(selectedSectorId >> 3) & 7})`}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => warpToOverworldSector(selectedMeta.sectorId)}
-                    className="px-3 py-1 bg-[#DE2626] hover:bg-red-700 text-white font-bold rounded text-[9px] cursor-pointer"
-                  >
-                    TRAVEL TO AREA
-                  </button>
+                  {isDebugMode && viewedMapInfo.enabled && (
+                    <button
+                      type="button"
+                      onClick={() => warpToOverworldSector(selectedSectorId)}
+                      className="px-3 py-1 bg-[#DE2626] hover:bg-red-700 text-white font-bold rounded text-[9px] cursor-pointer"
+                    >
+                      TRAVEL TO AREA
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="w-full flex flex-wrap items-center justify-between gap-2 text-[9px] text-zinc-400 px-1">
-                  <span>Tap any crafted Lower Southwest sector to inspect or travel directly.</span>
+                  <span>
+                    {isDebugMode
+                      ? 'Tap any sector to inspect or travel directly.'
+                      : 'Tap any sector to inspect.'}
+                  </span>
                   <div className="flex flex-wrap gap-1.5 text-[8px]">
                     <span className="px-1.5 py-0.5 rounded bg-red-950/70 border border-red-600/80 text-red-200">HIGHLANDS</span>
                     <span className="px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-600/80 text-emerald-200">GLOOMWOOD</span>
@@ -368,20 +439,39 @@ export const WorldMapOverlay: React.FC<Props> = ({ isOpen, onClose }) => {
           <span>
             WORLD POS: ({px}, {py}) · METATILE: ({px >> 4}, {py >> 4})
           </span>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                soundEngine.playChimeSFX();
-                bejsonEngine.currentLevelSlug = 'shadow_cave';
-                bejsonEngine.playerX = 256;
-                bejsonEngine.playerY = 256;
-                spatialWorldEngine.activeDomain = 'UNDERWORLD';
-                onClose();
-              }}
-              className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-amber-500/70 text-amber-400 rounded font-bold text-[9px] cursor-pointer"
-            >
-              WARP: SHADOW CAVE (HOME)
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {isDebugMode && (
+              <>
+                <button
+                  onClick={() => {
+                    soundEngine.playChimeSFX();
+                    bejsonEngine.currentLevelSlug = 'ganons_tower';
+                    bejsonEngine.playerX = 256;
+                    bejsonEngine.playerY = 448;
+                    spatialWorldEngine.activeDomain = 'UNDERWORLD';
+                    bejsonEngine.cutsceneVM.notifyLevelChanged('ganons_tower');
+                    onClose();
+                  }}
+                  className="px-3 py-1.5 bg-black hover:bg-[#DE2626] border border-[#DE2626] text-white rounded font-bold text-[9px] cursor-pointer transition-colors"
+                >
+                  WARP: GANON&apos;S TOWER
+                </button>
+                <button
+                  onClick={() => {
+                    soundEngine.playChimeSFX();
+                    bejsonEngine.currentLevelSlug = 'shadow_cave';
+                    bejsonEngine.playerX = 256;
+                    bejsonEngine.playerY = 256;
+                    spatialWorldEngine.activeDomain = 'UNDERWORLD';
+                    bejsonEngine.cutsceneVM.notifyLevelChanged('shadow_cave');
+                    onClose();
+                  }}
+                  className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-amber-500/70 text-amber-400 rounded font-bold text-[9px] cursor-pointer"
+                >
+                  WARP: SHADOW CAVE
+                </button>
+              </>
+            )}
             <button
               onClick={() => {
                 soundEngine.playChimeSFX();

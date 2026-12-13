@@ -67,9 +67,15 @@ export class Bejson105Engine {
     if (this.currentLevelSlug === 'overworld_grid') {
       this.playerX = 1792;
       this.playerY = 1808;
+    } else if (this.isOverworldLevel(this.currentLevelSlug)) {
+      this.playerX = 2048;
+      this.playerY = 2048;
     } else if (this.currentLevelSlug === 'debug_chamber') {
       this.playerX = 320;
       this.playerY = 320;
+    } else if (this.currentLevelSlug === 'ganons_tower') {
+      this.playerX = 256;
+      this.playerY = 448;
     } else {
       this.playerX = 256;
       this.playerY = 256;
@@ -102,11 +108,16 @@ export class Bejson105Engine {
       { key: 'biomes', url: '/data/biomes/biomes.105.bejson' },
       { key: 'levels', url: '/data/levels/levels.105.bejson' },
       { key: 'cave_chunk', url: '/data/chunks/cave_chunk_0_0.105.bejson' },
+      { key: 'ganons_tower_chunk', url: '/data/chunks/ganons_tower_chunk_0_0.105.bejson' },
       { key: 'overworld_chunk_0_2', url: '/data/chunks/overworld_grid_chunk_0_2.105a.bejson' },
       { key: 'overworld_chunk_1_2', url: '/data/chunks/overworld_grid_chunk_1_2.105a.bejson' },
       { key: 'overworld_chunk_0_3', url: '/data/chunks/overworld_grid_chunk_0_3.105a.bejson' },
       { key: 'overworld_chunk_1_3', url: '/data/chunks/overworld_grid_chunk_1_3.105a.bejson' },
       { key: 'overworld_sw_sectors', url: '/data/chunks/overworld_sw_sectors.105a.bejson' },
+      { key: 'dim_oot_sectors', url: '/data/chunks/dim_oot_sectors.105a.bejson' },
+      { key: 'dim_ww_sectors', url: '/data/chunks/dim_ww_sectors.105a.bejson' },
+      { key: 'dim_alttp_sectors', url: '/data/chunks/dim_alttp_sectors.105a.bejson' },
+      { key: 'dim_tp_sectors', url: '/data/chunks/dim_tp_sectors.105a.bejson' },
       { key: 'actor_stats', url: '/data/actor_stats/actor_stats.105.bejson' },
       { key: 'actors', url: '/data/actors/actors.105.bejson' },
       { key: 'items', url: '/data/items/items.105.bejson' },
@@ -134,7 +145,7 @@ export class Bejson105Engine {
 
     for (const f of filesToLoad) {
       try {
-        const resp = await fetch(f.url);
+        const resp = await fetch(f.url, { cache: 'no-store' });
         if (resp.ok) {
           const doc: BejsonDocument = await resp.json();
           bejsonGaming.registerDocument(f.key, doc);
@@ -292,13 +303,17 @@ export class Bejson105Engine {
     const tilesH = lvl?.height || 64;
     if (col <= 0 || row <= 0 || col >= tilesW - 1 || row >= tilesH - 1) return false;
 
-    if (this.currentLevelSlug === 'overworld_grid') {
-      const owTile = this.getOverworldTile(col, row);
+    if (this.isOverworldLevel(this.currentLevelSlug)) {
+      const owTile = this.getOverworldTile(col, row, this.currentLevelSlug);
       if (owTile) return !owTile.solid;
     }
     if (this.currentLevelSlug === 'shadow_cave') {
       const sc = this.getShadowCaveTile(col, row);
       if (sc) return !sc.solid;
+    }
+    if (this.currentLevelSlug === 'ganons_tower') {
+      const gt = this.getGanonsTowerTile(col, row);
+      if (gt) return !gt.solid;
     }
     if (this.currentLevelSlug === 'debug_chamber') {
       if (this.isDebugChamberPillarTile(col, row)) return false;
@@ -351,7 +366,9 @@ export class Bejson105Engine {
     try {
       const rawJson = bejsonCore.getFieldValue('events', row, 'evt_opcodes_list_json');
       opcodes = rawJson ? JSON.parse(rawJson) : [];
-    } catch (_) {}
+    } catch (err) {
+      console.warn(`[Bejson105Engine] Failed parsing evt_opcodes_list_json for event '${uuid}':`, err);
+    }
 
     return {
       uuid: bejsonCore.getFieldValue('events', row, 'evt_uuid'),
@@ -363,13 +380,39 @@ export class Bejson105Engine {
     };
   }
 
+  public isLevelEnabled(levelSlug: string): boolean {
+    const doc = bejsonGaming.getDocument('levels');
+    if (!doc || !Array.isArray(doc.Values)) return true;
+    const row = doc.Values.find(
+      r => String(bejsonCore.getFieldValue('levels', r, 'lvl_slug_code') || '').trim() === levelSlug
+    );
+    if (!row) return false;
+    const rawPayload = bejsonCore.getFieldValue('levels', row, 'lvl_victory_condition_payload_json');
+    if (rawPayload) {
+      try {
+        const parsed = JSON.parse(String(rawPayload));
+        if (parsed && (parsed.enabled === false || parsed.portal_enabled === false)) {
+          return false;
+        }
+      } catch (err) {
+        console.warn(`[Bejson105Engine] Failed parsing lvl_victory_condition_payload_json for '${levelSlug}':`, err);
+      }
+    }
+    return true;
+  }
+
   public getPortalsForLevel(levelSlug: string): GamingPortalRecord[] {
-    return bejsonGaming.getPortalsForLevel(levelSlug);
+    const levels = this.getLevels();
+    return bejsonGaming.getPortalsForLevel(levelSlug).filter(port => {
+      const targetLvl = levels.find(l => l.uuid === port.targetLvlUuid);
+      if (!targetLvl) return false;
+      return this.isLevelEnabled(targetLvl.slug);
+    });
   }
 
   public switchLevelByUuid(targetLvlUuid: string, spawnTileX: number, spawnTileY: number) {
     const lvl = this.getLevels().find(l => l.uuid === targetLvlUuid);
-    if (lvl) {
+    if (lvl && this.isLevelEnabled(lvl.slug)) {
       this.currentLevelSlug = lvl.slug;
       this.playerX = spawnTileX * 16;
       this.playerY = spawnTileY * 16;
@@ -414,22 +457,96 @@ export class Bejson105Engine {
     };
   }
 
-  private overworldSector38Cache: { ground: number[][]; decor: number[][]; collision: number[][] } | null = null;
-  private overworldSectorMapCache: Map<
-    number,
-    {
-      sectorId: number;
-      col: number;
-      row: number;
-      biomeSlug: string;
-      title: string;
-      ground: number[][];
-      decor: number[][];
-      collision: number[][];
-    }
-  > | null = null;
+  private ganonsTowerChunkCache: { ground: number[][]; decor: number[][]; collision: number[][] } | null = null;
 
-  private ensureOverworldSectorMapCache(): Map<
+  public getGanonsTowerTile(col: number, row: number): { ground: number; decor: number; solid: boolean } | null {
+    if (col < 0 || col >= 32 || row < 0 || row >= 32) return null;
+    if (!this.ganonsTowerChunkCache) {
+      const ground: number[][] = Array.from({ length: 32 }, () => Array(32).fill(1));
+      const decor: number[][] = Array.from({ length: 32 }, () => Array(32).fill(0));
+      const collision: number[][] = Array.from({ length: 32 }, () => Array(32).fill(0));
+      const doc = bejsonGaming.getDocument('ganons_tower_chunk');
+      if (doc && doc.Values && doc.Values.length > 0) {
+        const row0 = doc.Values[0];
+        try {
+          const gRaw = bejsonCore.getFieldValue('ganons_tower_chunk', row0, 'chk_ground_layer_matrix_json');
+          const dRaw = bejsonCore.getFieldValue('ganons_tower_chunk', row0, 'chk_decor_layer_matrix_json');
+          const cRaw = bejsonCore.getFieldValue('ganons_tower_chunk', row0, 'chk_collision_bitmask_matrix_json');
+          const gMat = gRaw ? JSON.parse(String(gRaw)) : [];
+          const dMat = dRaw ? JSON.parse(String(dRaw)) : [];
+          const cMat = cRaw ? JSON.parse(String(cRaw)) : [];
+          for (let r = 0; r < 32; r++) {
+            for (let c = 0; c < 32; c++) {
+              ground[r][c] = gMat?.[r]?.[c] ?? 1;
+              decor[r][c] = dMat?.[r]?.[c] ?? 0;
+              collision[r][c] = cMat?.[r]?.[c] ?? 0;
+            }
+          }
+        } catch (err) {
+          console.warn('[Ganons Tower] Failed parsing ganons_tower_chunk:', err);
+        }
+      }
+      this.ganonsTowerChunkCache = { ground, decor, collision };
+    }
+    return {
+      ground: this.ganonsTowerChunkCache.ground[row][col],
+      decor: this.ganonsTowerChunkCache.decor[row][col],
+      solid: this.ganonsTowerChunkCache.collision[row][col] === 1
+    };
+  }
+
+  private static readonly OVERWORLD_CHUNK_KEYS: Record<string, string> = {
+    overworld_grid: 'overworld_sw_sectors',
+    dim_oot_overworld: 'dim_oot_sectors',
+    dim_ww_overworld: 'dim_ww_sectors',
+    dim_alttp_overworld: 'dim_alttp_sectors',
+    dim_tp_overworld: 'dim_tp_sectors'
+  };
+
+  public isOverworldLevel(levelSlug: string = this.currentLevelSlug): boolean {
+    return Object.prototype.hasOwnProperty.call(Bejson105Engine.OVERWORLD_CHUNK_KEYS, levelSlug);
+  }
+
+  public getOverworldMapList(): Array<{ slug: string; shortLabel: string; title: string; dimensionIndex: number; enabled: boolean }> {
+    const levels = this.getLevels();
+    const order: Array<{ slug: string; shortLabel: string; dimensionIndex: number; fallbackTitle: string }> = [
+      { slug: 'overworld_grid', shortLabel: 'HOME', dimensionIndex: 0, fallbackTitle: '[HOME WORLD] Corrupted Hyrule (Dark World)' },
+      { slug: 'dim_oot_overworld', shortLabel: 'W1: OoT', dimensionIndex: 1, fallbackTitle: '[WORLD 1] Era of the Hero of Time (Ocarina of Time)' },
+      { slug: 'dim_ww_overworld', shortLabel: 'W2: WW', dimensionIndex: 2, fallbackTitle: '[WORLD 2] The Great Sea (The Wind Waker)' },
+      { slug: 'dim_alttp_overworld', shortLabel: 'W3: ALttP', dimensionIndex: 3, fallbackTitle: '[WORLD 3] The Golden Land (A Link to the Past)' },
+      { slug: 'dim_tp_overworld', shortLabel: 'W4: TP', dimensionIndex: 4, fallbackTitle: '[WORLD 4] The Twilight Era (Twilight Princess)' }
+    ];
+    return order.map(entry => {
+      const found = levels.find(l => l.slug === entry.slug);
+      return {
+        slug: entry.slug,
+        shortLabel: entry.shortLabel,
+        title: found?.title || entry.fallbackTitle,
+        dimensionIndex: entry.dimensionIndex,
+        enabled: this.isLevelEnabled(entry.slug)
+      };
+    });
+  }
+
+  private overworldSector38Cache: { ground: number[][]; decor: number[][]; collision: number[][] } | null = null;
+  private overworldSectorMapCaches: Map<
+    string,
+    Map<
+      number,
+      {
+        sectorId: number;
+        col: number;
+        row: number;
+        biomeSlug: string;
+        title: string;
+        ground: number[][];
+        decor: number[][];
+        collision: number[][];
+      }
+    >
+  > = new Map();
+
+  private ensureOverworldSectorMapCache(levelSlug: string = this.currentLevelSlug): Map<
     number,
     {
       sectorId: number;
@@ -442,7 +559,9 @@ export class Bejson105Engine {
       collision: number[][];
     }
   > {
-    if (this.overworldSectorMapCache) return this.overworldSectorMapCache;
+    const existing = this.overworldSectorMapCaches.get(levelSlug);
+    if (existing) return existing;
+
     const map = new Map<
       number,
       {
@@ -457,41 +576,45 @@ export class Bejson105Engine {
       }
     >();
 
-    const doc = bejsonGaming.getDocument('overworld_sw_sectors');
+    const chunkDocKey = Bejson105Engine.OVERWORLD_CHUNK_KEYS[levelSlug];
+    const doc = chunkDocKey ? bejsonGaming.getDocument(chunkDocKey) : undefined;
     if (doc && Array.isArray(doc.Values)) {
       for (const row of doc.Values) {
         try {
-          const secCol = Number(bejsonCore.getFieldValue('overworld_sw_sectors', row, 'chk_grid_coord_x_index'));
-          const secRow = Number(bejsonCore.getFieldValue('overworld_sw_sectors', row, 'chk_grid_coord_y_index'));
+          const secCol = Number(bejsonCore.getFieldValue(chunkDocKey, row, 'chk_grid_coord_x_index'));
+          const secRow = Number(bejsonCore.getFieldValue(chunkDocKey, row, 'chk_grid_coord_y_index'));
           if (Number.isNaN(secCol) || Number.isNaN(secRow)) continue;
           const sectorId = (secRow << 3) | secCol;
-          const biomeSlug = String(bejsonCore.getFieldValue('overworld_sw_sectors', row, 'chk_biome_slug_code') || 'dark_grass').trim();
-          const title = String(bejsonCore.getFieldValue('overworld_sw_sectors', row, 'chk_sector_display_title') || `Sector 0x${sectorId.toString(16).toUpperCase()}`).trim();
-          const gRaw = bejsonCore.getFieldValue('overworld_sw_sectors', row, 'chk_ground_layer_matrix_json');
-          const dRaw = bejsonCore.getFieldValue('overworld_sw_sectors', row, 'chk_decor_layer_matrix_json');
-          const cRaw = bejsonCore.getFieldValue('overworld_sw_sectors', row, 'chk_collision_bitmask_matrix_json');
+          const biomeSlug = String(bejsonCore.getFieldValue(chunkDocKey, row, 'chk_biome_slug_code') || 'dark_grass').trim();
+          const title = String(bejsonCore.getFieldValue(chunkDocKey, row, 'chk_sector_display_title') || `Sector 0x${sectorId.toString(16).toUpperCase()}`).trim();
+          const gRaw = bejsonCore.getFieldValue(chunkDocKey, row, 'chk_ground_layer_matrix_json');
+          const dRaw = bejsonCore.getFieldValue(chunkDocKey, row, 'chk_decor_layer_matrix_json');
+          const cRaw = bejsonCore.getFieldValue(chunkDocKey, row, 'chk_collision_bitmask_matrix_json');
           const ground = gRaw ? JSON.parse(String(gRaw)) : [];
           const decor = dRaw ? JSON.parse(String(dRaw)) : [];
           const collision = cRaw ? JSON.parse(String(cRaw)) : [];
           map.set(sectorId, { sectorId, col: secCol, row: secRow, biomeSlug, title, ground, decor, collision });
         } catch (err) {
-          console.warn('[Overworld SW] Failed parsing sector row:', err);
+          console.warn(`[Overworld ${levelSlug}] Failed parsing sector row:`, err);
         }
       }
     }
 
-    this.overworldSectorMapCache = map;
+    this.overworldSectorMapCaches.set(levelSlug, map);
     return map;
   }
 
-  public getOverworldSectorMeta(sectorId: number): {
+  public getOverworldSectorMeta(
+    sectorId: number,
+    levelSlug: string = this.currentLevelSlug
+  ): {
     sectorId: number;
     title: string;
     biomeSlug: string;
     ambientColorHex: string;
     isPopulated: boolean;
   } | null {
-    if (sectorId === 0x38) {
+    if (levelSlug === 'overworld_grid' && sectorId === 0x38) {
       return {
         sectorId: 0x38,
         title: 'SW Citadel Exterior',
@@ -500,7 +623,7 @@ export class Bejson105Engine {
         isPopulated: true
       };
     }
-    const cache = this.ensureOverworldSectorMapCache();
+    const cache = this.ensureOverworldSectorMapCache(levelSlug);
     const sec = cache.get(sectorId);
     if (!sec) return null;
 
@@ -521,17 +644,20 @@ export class Bejson105Engine {
     };
   }
 
-  public getAllPopulatedOverworldSectors(): Array<{
+  public getAllPopulatedOverworldSectors(
+    levelSlug: string = this.currentLevelSlug
+  ): Array<{
     sectorId: number;
     col: number;
     row: number;
     title: string;
     biomeSlug: string;
   }> {
-    const cache = this.ensureOverworldSectorMapCache();
-    const out: Array<{ sectorId: number; col: number; row: number; title: string; biomeSlug: string }> = [
-      { sectorId: 0x38, col: 0, row: 7, title: 'SW Citadel Exterior', biomeSlug: 'citadel_grounds' }
-    ];
+    const cache = this.ensureOverworldSectorMapCache(levelSlug);
+    const out: Array<{ sectorId: number; col: number; row: number; title: string; biomeSlug: string }> =
+      levelSlug === 'overworld_grid'
+        ? [{ sectorId: 0x38, col: 0, row: 7, title: 'SW Citadel Exterior', biomeSlug: 'citadel_grounds' }]
+        : [];
     for (const sec of cache.values()) {
       out.push({
         sectorId: sec.sectorId,
@@ -544,18 +670,22 @@ export class Bejson105Engine {
     return out;
   }
 
-  public getOverworldTile(col: number, row: number): { ground: number; decor: number; solid: boolean; biomeSlug: string } | null {
+  public getOverworldTile(
+    col: number,
+    row: number,
+    levelSlug: string = this.currentLevelSlug
+  ): { ground: number; decor: number; solid: boolean; biomeSlug: string } | null {
     if (col < 0 || col >= 256 || row < 0 || row >= 256) return null;
     const secCol = col >> 5;
     const secRow = row >> 5;
     const sectorId = (secRow << 3) | secCol;
 
-    if (sectorId === 0x38) {
+    if (levelSlug === 'overworld_grid' && sectorId === 0x38) {
       const s38 = this.getOverworldSector38Tile(col, row);
       return s38 ? { ...s38, biomeSlug: 'citadel_grounds' } : null;
     }
 
-    const cache = this.ensureOverworldSectorMapCache();
+    const cache = this.ensureOverworldSectorMapCache(levelSlug);
     const sec = cache.get(sectorId);
     if (!sec) return null;
     const lc = col & 31;

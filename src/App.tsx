@@ -13,9 +13,6 @@ import { ActiveDialogSnapshot } from './lib/lib_bejson_Gaming_dialog_engine';
 import { soundEngine } from './engine/soundEngine';
 import { IntroStartScreen } from './components/IntroStartScreen';
 import { GameViewport } from './components/GameViewport';
-import { FileHubView } from './components/FileHubView';
-import { BejsonDatabaseView } from './components/BejsonDatabaseView';
-import { TelemetryView } from './components/TelemetryView';
 import { MetaUIModal } from './components/MetaUIModal';
 import { SettingsModal } from './components/SettingsModal';
 import { SubScreenOverlay } from './components/SubScreenOverlay';
@@ -28,7 +25,6 @@ export default function App() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [inGame, setInGame] = useState(false);
-  const [activeTab] = useState('game');
   const [crtEnabled, setCrtEnabled] = useState(true);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMetaUIOpen, setIsMetaUIOpen] = useState(false);
@@ -191,47 +187,41 @@ export default function App() {
     <div className="w-full h-[100dvh] bg-black flex flex-col overflow-hidden font-mono select-none relative">
       {/* Main Viewport Container */}
       <div className="relative flex-1 bg-zinc-950 overflow-hidden flex flex-col items-center justify-center">
-        {activeTab === 'game' && (
-          <GameViewport
-            onTriggerDialogue={evt => setActiveDialogue(evt)}
-            crtEnabled={crtEnabled}
-            onOpenInventory={() => {
-              if (bejsonEngine.isGameOver) {
-                bejsonEngine.respawnPlayer();
-                soundEngine.playHeartPickupSFX();
-              } else {
-                setIsSubScreenOpen(true);
-              }
-            }}
-            onOpenSettings={() => setIsSettingsOpen(true)}
-            onOpenWorldMap={() => setIsWorldMapOpen(true)}
-            isDebugMode={isDebugMode}
-            debugResetNonce={debugResetNonce}
-            activeDialogue={activeDialogue}
-            schemaDialog={schemaDialog}
-            onAdvanceDialog={() =>
-              bejsonEngine.dialogEngine.advance(
-                bejsonEngine.worldState,
-                bejsonEngine.getEvalContext(shadowEngine.rupees)
-              )
+        <GameViewport
+          onTriggerDialogue={evt => setActiveDialogue(evt)}
+          crtEnabled={crtEnabled}
+          onOpenInventory={() => {
+            if (bejsonEngine.isGameOver) {
+              bejsonEngine.respawnPlayer();
+              soundEngine.playHeartPickupSFX();
+            } else {
+              setIsSubScreenOpen(true);
             }
-            onSelectChoice={(idx) =>
-              bejsonEngine.dialogEngine.selectChoice(
-                idx,
-                bejsonEngine.worldState,
-                bejsonEngine.getEvalContext(shadowEngine.rupees)
-              )
-            }
-            onCloseDialogue={() => {
-              setActiveDialogue(null);
-              bejsonEngine.dialogEngine.close();
-            }}
-          />
-        )}
-
-        {activeTab === 'inventory' && <FileHubView />}
-        {activeTab === 'bejson_db' && <BejsonDatabaseView />}
-        {activeTab === 'telemetry' && <TelemetryView />}
+          }}
+          onOpenSettings={() => setIsSettingsOpen(true)}
+          onOpenWorldMap={() => setIsWorldMapOpen(true)}
+          isDebugMode={isDebugMode}
+          debugResetNonce={debugResetNonce}
+          activeDialogue={activeDialogue}
+          schemaDialog={schemaDialog}
+          onAdvanceDialog={() =>
+            bejsonEngine.dialogEngine.advance(
+              bejsonEngine.worldState,
+              bejsonEngine.getEvalContext(shadowEngine.rupees)
+            )
+          }
+          onSelectChoice={(idx) =>
+            bejsonEngine.dialogEngine.selectChoice(
+              idx,
+              bejsonEngine.worldState,
+              bejsonEngine.getEvalContext(shadowEngine.rupees)
+            )
+          }
+          onCloseDialogue={() => {
+            setActiveDialogue(null);
+            bejsonEngine.dialogEngine.close();
+          }}
+        />
       </div>
 
       {/* Sub Screen Inventory Overlay */}
@@ -254,6 +244,7 @@ export default function App() {
       <WorldMapOverlay
         isOpen={isWorldMapOpen}
         onClose={() => setIsWorldMapOpen(false)}
+        isDebugMode={isDebugMode}
       />
 
       {/* Modals */}
