@@ -3,6 +3,9 @@
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-DE2626.svg)](https://polyformproject.org/licenses/noncommercial/1.0.0/)
 [![Format: BEJSON 105](https://img.shields.io/badge/Format-BEJSON_105_MFDB-000000.svg)](#technical-specifications--schemas)
 [![Runtime: React 19 + TypeScript + Vanilla JS + Python](https://img.shields.io/badge/Runtime-React_19_%7C_Vanilla_JS_%7C_Python-FFFFFF.svg)](#system-architecture)
+[![Live App: sword-slasher.pages.dev](https://img.shields.io/badge/Live_App-sword--slasher.pages.dev-DE2626.svg)](https://sword-slasher.pages.dev)
+
+**Live React App:** [https://sword-slasher.pages.dev](https://sword-slasher.pages.dev)
 
 **Sword Slasher RPG: Shadow Link's Awakening** (`Sword Slasher 2`) is a top-down 2.5D action-RPG engine and multi-runtime simulation suite driven by decoupled BEJSON 105 data matrices. All tile maps, spatial sector coordinates, underworld supertiles, cutscenes, triggers, actor stats, physics parameters, items, audio synthesizer profiles, and event scripts live in pure BEJSON 105 tables executed across three parity runtimes: the TypeScript React Client (`src/`), the Vanilla JavaScript Parity Engine (`Engines/JS/`), and the Single-File Experimental HTML Compiler (`Engines/Experimental/`).
 
