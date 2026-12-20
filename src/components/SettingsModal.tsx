@@ -6,7 +6,7 @@
  * Version:         300102
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Key, Tv, Volume2, ShieldCheck, Lock, Wrench } from 'lucide-react';
 import { soundEngine } from '../engine/soundEngine';
 import { bejsonEngine } from '../engine/bejsonEngine';
@@ -41,8 +41,11 @@ export const SettingsModal: React.FC<Props> = ({
   const [isGodMode, setIsGodMode] = useState(bejsonEngine.isGodMode);
   const [debugStatusMsg, setDebugStatusMsg] = useState('');
 
+  const openedAtRef = useRef<number>(0);
+
   useEffect(() => {
     if (isOpen) {
+      openedAtRef.current = Date.now();
       setIsGodMode(bejsonEngine.isGodMode);
       setDebugStatusMsg('');
       setActiveTab(onToggleDebugMode ? 'debug' : 'display');
@@ -59,7 +62,11 @@ export const SettingsModal: React.FC<Props> = ({
 
   return (
     <div
-      onClick={onClose}
+      onClick={e => {
+        if (e.target === e.currentTarget && Date.now() - openedAtRef.current > 250) {
+          onClose();
+        }
+      }}
       className="fixed inset-0 z-50 w-full h-[100dvh] bg-black/95 backdrop-blur-xl flex items-center justify-center p-2 sm:p-4 md:p-8 font-mono text-white select-none overflow-hidden"
     >
       {/* Tabbed Dark Floating Modal Box with Sticky Header/Tabs/Footer & Scrollable Body */}

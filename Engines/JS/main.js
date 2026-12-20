@@ -23,6 +23,7 @@ import { projectilePhysics } from '../../src/lib/lib_js/lib_bejson_Gaming_projec
 import { ancillaEngine, itemRegistry, inventoryState } from '../../src/lib/lib_js/lib_bejson_Gaming_ancilla_item_engine.js';
 import { spatialWorldEngine, SpatialCoordinateMath, SPATIAL_CONSTANTS } from '../../src/lib/lib_js/lib_bejson_Gaming_spatial_world_engine.js';
 import { CutsceneDirectorVM } from '../../src/lib/lib_js/lib_bejson_Gaming_cutscene_vm.js';
+import { vfxEngine } from '../../src/lib/lib_js/lib_bejson_Gaming_vfx_library.js';
 
 console.log("initializing...");
 
@@ -94,7 +95,9 @@ const sfx = {
   ganon_call: () => { playSfxTone(70, 45, 1.1, 'sawtooth', 0.4); playSfxTone(140, 60, 0.9, 'square', 0.18); },
   heartbeat: () => { playSfxTone(60, 40, 0.14, 'sine', 0.5); setTimeout(() => playSfxTone(55, 38, 0.16, 'sine', 0.45), 170); },
   torch_ignite: () => playSfxTone(300, 900, 0.25, 'sawtooth', 0.22),
-  illusion_shatter: () => { playSfxTone(1800, 200, 0.4, 'sawtooth', 0.35); playSfxTone(900, 120, 0.5, 'square', 0.2); }
+  illusion_shatter: () => { playSfxTone(1800, 200, 0.4, 'sawtooth', 0.35); playSfxTone(900, 120, 0.5, 'square', 0.2); },
+  thunder: () => { playSfxTone(95, 28, 0.75, 'sawtooth', 0.45); playSfxTone(140, 38, 0.55, 'square', 0.25); },
+  shockwave: () => { playSfxTone(180, 42, 0.45, 'sawtooth', 0.35); }
 };
 
 let currentAmbientDroneHz = 0;
@@ -420,6 +423,7 @@ let currentLevelSlug = realWorldLevelSlug;
 
 function setDebugRoom(rawSlug, customSpawnX = null, customSpawnY = null) {
   ancillaEngine.clearAll();
+  vfxEngine.clearAll();
   // Normalize legacy button aliases to canonical Shadow Cave / Overworld / Ganon's Tower architecture
   let slug = rawSlug;
   if (rawSlug === 'ganon_sanctuary') slug = 'ganons_tower';
@@ -538,6 +542,9 @@ function setDebugRoom(rawSlug, customSpawnX = null, customSpawnY = null) {
   if (activeBtn) {
     activeBtn.style.background = '#DE2626';
     activeBtn.style.borderColor = '#f87171';
+  }
+  if ((slug !== 'shadow_cave' || isDebugMode) && cutsceneVM.isCutsceneActive() && typeof cutsceneBridge !== 'undefined') {
+    cutsceneVM.skipActiveCutscene(worldState, dialogEngine, cutsceneBridge);
   }
   cutsceneVM.notifyLevelChanged(slug);
   console.log(`[SPATIAL ENGINE] Switched to level: ${slug} (${tilesW}x${tilesH} tiles, ${mapWorldWidth}x${mapWorldHeight}px)`);
@@ -699,7 +706,16 @@ function initGamepadDeck() {
     });
     btnX.addEventListener('pointerup', () => btnX.classList.remove('active'));
     btnX.addEventListener('pointercancel', () => btnX.classList.remove('active'));
+    btnX.addEventListener('pointerleave', () => btnX.classList.remove('active'));
   }
+
+  const clearDeckHighlights = () => {
+    ['btn-b', 'btn-y', 'btn-a', 'btn-x', 'btn-start', 'btn-select', 'row-start', 'row-select'].forEach((id) => {
+      document.getElementById(id)?.classList.remove('active');
+    });
+  };
+  window.addEventListener('pointerup', clearDeckHighlights);
+  window.addEventListener('pointercancel', clearDeckHighlights);
 
   // SELECT: Open System & Debug Mode Overlay Menu
   document.getElementById('btn-select')?.addEventListener('pointerdown', handleSelect);
@@ -917,6 +933,7 @@ function renderSpatialMapOverlay() {
 }
 
 function toggleSpatialMapOverlay(forceClose = false) {
+  document.getElementById('btn-x')?.classList.remove('active');
   const overlay = document.getElementById('spatial-map-overlay');
   if (!overlay) return;
   const isVisible = overlay.style.display === 'flex';
@@ -931,11 +948,16 @@ function toggleSpatialMapOverlay(forceClose = false) {
   sfx.chime();
 }
 
+let lastSelectToggleAt = 0;
+
 function handleSelect(e) {
   if (e) {
     e.preventDefault();
     e.stopPropagation();
   }
+  const now = Date.now();
+  if (now - lastSelectToggleAt < 350) return;
+  lastSelectToggleAt = now;
   initAudio();
   document.getElementById('btn-select')?.classList.add('active');
   document.getElementById('row-select')?.classList.add('active');
@@ -1461,7 +1483,9 @@ const cutsceneBridge = {
     shadowEngine.unlockYItem(itemSlug, true);
     sfx.chime();
   },
-  warpLevel: (levelSlug, spawnX, spawnY) => setDebugRoom(levelSlug, spawnX, spawnY)
+  warpLevel: (levelSlug, spawnX, spawnY) => setDebugRoom(levelSlug, spawnX, spawnY),
+  triggerVfx: (vfxSlug, durationSec) => vfxEngine.playPreset(vfxSlug, durationSec),
+  clearVfx: () => vfxEngine.clearAll()
 };
 
 // ---- Schema dialog overlay (DOM) driven by BejsonDialogEngine snapshots ----
@@ -1715,7 +1739,8 @@ async function bootVanillaEngine() {
     { key: 'dim_ww_sectors', url: new URL('chunks/dim_ww_sectors.105a.bejson', rawBase).href },
     { key: 'dim_alttp_sectors', url: new URL('chunks/dim_alttp_sectors.105a.bejson', rawBase).href },
     { key: 'dim_tp_sectors', url: new URL('chunks/dim_tp_sectors.105a.bejson', rawBase).href },
-    { key: 'debug_chunk', url: new URL('chunks/debug_chunk_0_0.105.bejson', rawBase).href }
+    { key: 'debug_chunk', url: new URL('chunks/debug_chunk_0_0.105.bejson', rawBase).href },
+    { key: 'vfx_presets', url: new URL('vfx/vfx_presets.105a.bejson', rawBase).href }
   ];
 
   assetLoadErrors = [];
@@ -1750,11 +1775,18 @@ async function bootVanillaEngine() {
     bejsonGaming.getDocument('quests')
   );
   dialogEngine.loadFromDocument(bejsonGaming.getDocument('dialogs'));
-  // Hydrate the BEJSON 105a cutscene director + conditional triggers (was fetched but never used)
+  // Hydrate the BEJSON 105a cutscene director + conditional triggers + VFX library
   cutsceneVM.loadFromDocuments(
     bejsonGaming.getDocument('cutscenes'),
     bejsonGaming.getDocument('triggers')
   );
+  vfxEngine.loadFromDocument(bejsonGaming.getDocument('vfx_presets'));
+  vfxEngine.setHostCallbacks({
+    onTriggerShake: (intensity, durationSec) => screenEffects.triggerShake(intensity, durationSec),
+    onTriggerFlash: (colorHex, alpha, durationSec) => screenEffects.triggerFlash(colorHex, alpha, durationSec),
+    onPlayThunderSfx: () => sfx.thunder(),
+    onPlayShockwaveSfx: () => sfx.shockwave()
+  });
   worldState.setCallbacks({
     onGrantRupees: (amt) => {
       shadowEngine.rupees = Math.min(shadowEngine.maxRupees, shadowEngine.rupees + amt);
@@ -1765,9 +1797,12 @@ async function bootVanillaEngine() {
       shadowEngine.unlockYItem(itemSlug, true);
       sfx.chime();
     },
+    onTriggerVfx: (vfxSlug, durationSec) => vfxEngine.playPreset(vfxSlug, durationSec),
+    onClearVfx: () => vfxEngine.clearAll(),
     onResetDebugTrials: () => {
       worldState.resetToDefaults();
       cutsceneVM.resetSession();
+      vfxEngine.clearAll();
       if (typeof shadowEngine.resetUnlockedYItems === 'function') shadowEngine.resetUnlockedYItems();
     },
     onQuestUpdated: (quest, _rt, evtType) => {
@@ -1780,7 +1815,7 @@ async function bootVanillaEngine() {
     renderSchemaDialog();
   });
   ensureSchemaDialogOverlay();
-  window.__SS_DEBUG__ = { cutsceneVM, worldState, dialogEngine }; // diagnostics for Playwright/devtools
+  window.__SS_DEBUG__ = { cutsceneVM, worldState, dialogEngine, vfxEngine }; // diagnostics for Playwright/devtools
 
   // Preload & decode reusable SVG/PNG Sprite Assets from BEJSON sprites_manifest.105a.bejson
   const spriteStats = await bejsonGaming.preloadSvgSpriteCacheAsync();
@@ -2275,6 +2310,7 @@ function updatePhysics() {
   });
 
   screenEffects.update(1 / 60);
+  vfxEngine.update(1 / 60, canvas.width, canvas.height);
 }
 
 function render() {
@@ -3598,6 +3634,7 @@ function render() {
     );
   }
 
+  vfxEngine.render(ctx, canvas.width, canvas.height);
   screenEffects.renderCanvasOverlay(ctx, canvas.width, canvas.height);
 
   // In-Canvas Top HUD Overlay (React -LIFE- Heart Containers & Counters Parity)

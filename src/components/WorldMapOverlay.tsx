@@ -7,7 +7,7 @@
  * Version:         200102
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { bejsonEngine } from '../engine/bejsonEngine';
 import { soundEngine } from '../engine/soundEngine';
 import { spatialWorldEngine, SpatialCoordinateMath, SPATIAL_CONSTANTS } from '../lib/lib_bejson_Gaming_spatial_world_engine';
@@ -32,9 +32,11 @@ export const WorldMapOverlay: React.FC<Props> = ({ isOpen, onClose, isDebugMode 
   );
   const [perspectiveTilt, setPerspectiveTilt] = useState<boolean>(false);
   const [selectedSectorId, setSelectedSectorId] = useState<number | null>(null);
+  const openedAtRef = useRef<number>(0);
 
   useEffect(() => {
     if (isOpen) {
+      openedAtRef.current = Date.now();
       const inOw = bejsonEngine.isOverworldLevel(bejsonEngine.currentLevelSlug);
       setViewMode(inOw ? 'OVERWORLD' : 'UNDERWORLD');
       setViewedOverworldSlug(
@@ -152,7 +154,11 @@ export const WorldMapOverlay: React.FC<Props> = ({ isOpen, onClose, isDebugMode 
 
   return (
     <div
-      onClick={onClose}
+      onClick={e => {
+        if (e.target === e.currentTarget && Date.now() - openedAtRef.current > 250) {
+          onClose();
+        }
+      }}
       className="fixed inset-0 z-50 w-full h-[100dvh] bg-black/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 font-mono text-white select-none overflow-hidden"
     >
       <div

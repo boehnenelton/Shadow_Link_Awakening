@@ -179,18 +179,20 @@ export const GamepadDeck: React.FC<Props> = ({
         <button
           type="button"
           onPointerDown={e => {
-            e.preventDefault();
             e.stopPropagation();
             setActiveBtn('start');
           }}
           onPointerUp={e => {
-            e.preventDefault();
+            e.stopPropagation();
+            setActiveBtn(null);
+          }}
+          onPointerLeave={() => setActiveBtn(null)}
+          onPointerCancel={() => setActiveBtn(null)}
+          onClick={e => {
             e.stopPropagation();
             setActiveBtn(null);
             triggerStartDebounced();
           }}
-          onPointerLeave={() => setActiveBtn(null)}
-          onPointerCancel={() => setActiveBtn(null)}
           className="flex items-center gap-1.5 cursor-pointer touch-none bg-transparent border-0 p-0.5"
           title="START (Inventory / Pack)"
         >
@@ -214,18 +216,20 @@ export const GamepadDeck: React.FC<Props> = ({
         <button
           type="button"
           onPointerDown={e => {
-            e.preventDefault();
             e.stopPropagation();
             setActiveBtn('select');
           }}
           onPointerUp={e => {
-            e.preventDefault();
+            e.stopPropagation();
+            setActiveBtn(null);
+          }}
+          onPointerLeave={() => setActiveBtn(null)}
+          onPointerCancel={() => setActiveBtn(null)}
+          onClick={e => {
             e.stopPropagation();
             setActiveBtn(null);
             triggerSelectDebounced();
           }}
-          onPointerLeave={() => setActiveBtn(null)}
-          onPointerCancel={() => setActiveBtn(null)}
           className="flex items-center gap-1.5 cursor-pointer touch-none bg-transparent border-0 p-0.5"
           title="SELECT (Settings / Debug)"
         >
@@ -253,18 +257,20 @@ export const GamepadDeck: React.FC<Props> = ({
           <button
             type="button"
             onPointerDown={e => {
-              e.preventDefault();
               e.stopPropagation();
               setActiveBtn('x');
             }}
             onPointerUp={e => {
-              e.preventDefault();
+              e.stopPropagation();
+              setActiveBtn(null);
+            }}
+            onPointerLeave={() => setActiveBtn(null)}
+            onPointerCancel={() => setActiveBtn(null)}
+            onClick={e => {
               e.stopPropagation();
               setActiveBtn(null);
               triggerXDebounced();
             }}
-            onPointerLeave={() => setActiveBtn(null)}
-            onPointerCancel={() => setActiveBtn(null)}
             className={`absolute top-1 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center font-black text-sm sm:text-base shadow-lg cursor-pointer transition-all duration-75 active:scale-90 touch-none select-none ${
               activeBtn === 'x'
                 ? 'bg-[#DE2626] text-white border-2 border-red-400 shadow-[0_0_18px_rgba(222,38,38,0.9)] scale-95'

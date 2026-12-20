@@ -6,7 +6,7 @@
  *                  regenerate from src/lib/lib_bejson_Gaming_cutscene_vm.ts so React and Vanilla JS engines stay at parity.
  * Version:         1.0.0
  * Release_Version: 300
- * Date:            2026-12-15
+ * Date:            2026-12-18
  * Author:          Elton Boehnen · boehnenelton2024@gmail.com · boehnenelton2024.pages.dev · github.com/boehnenelton
  * Format_Creator:  Elton Boehnen
  * RELATIONAL_ID:   04e2ddb7-429f-470b-9291-169dca2bc846
@@ -19,115 +19,113 @@ import {
 import { GridPathfinder } from "./lib_bejson_Gaming_pathfinding.js";
 import { CutscenePpuRenderer } from "./lib_bejson_Gaming_cutscene_renderer.js";
 class CutsceneDirectorVM {
-  constructor() {
-    this.cutscenes = /* @__PURE__ */ new Map();
-    this.triggers = [];
-    this.triggerCooldowns = /* @__PURE__ */ new Map();
-    // Active VM Execution State
-    this.activeCutscene = null;
-    this.pc = 0;
-    this.labels = /* @__PURE__ */ new Map();
-    this.waitFrames = 0;
-    this.waitingMode = "NONE";
-    this.waitingActorId = null;
-    this.elapsedCutsceneFrames = 0;
-    this.playbackSpeed = 1;
-    this.queuedCutsceneSlug = null;
-    this.ppuRenderer = new CutscenePpuRenderer();
-    // Dynamic Cutscene Actor Packets & Player Path Queue
-    this.cutsceneActors = /* @__PURE__ */ new Map();
-    this.playerPathQueue = [];
-    this.playerPathSpeed = 2;
-    // Camera Override & SNES PPU State
-    this.camera = {
-      active: false,
-      x: 0,
-      y: 0,
-      startX: 0,
-      startY: 0,
-      targetX: 0,
-      targetY: 0,
-      frame: 0,
-      duration: 0,
-      returningToPlayer: false
-    };
-    this.ppu = {
-      fadeAlpha: 0,
-      fadeStartAlpha: 0,
-      fadeTargetAlpha: 0,
-      fadeColorHex: "#000000",
-      fadeFrame: 0,
-      fadeDuration: 0,
-      letterboxProgress: 0,
-      irisActive: false,
-      irisMode: "OPEN",
-      irisProgress: 1,
-      irisCenterX: 0,
-      irisCenterY: 0,
-      irisFrame: 0,
-      irisDuration: 0,
-      mosaicActive: false,
-      mosaicBlockSize: 1,
-      mosaicMaxBlock: 12,
-      mosaicFrame: 0,
-      mosaicDuration: 0,
-      colorMathActive: false,
-      colorMathColorHex: "#DE2626",
-      colorMathAlpha: 0,
-      colorMathStartAlpha: 0,
-      colorMathTargetAlpha: 0,
-      colorMathFrame: 0,
-      colorMathDuration: 0,
-      colorMathFogBands: false,
-      hdmaWaveActive: false,
-      hdmaWaveAmplitude: 4,
-      hdmaWaveColorHex: "#38bdf8",
-      hdmaWaveFrame: 0,
-      hdmaWaveDuration: 0,
-      eyelidOpen: 1,
-      eyelidStartOpen: 1,
-      eyelidTargetOpen: 1,
-      eyelidFrame: 0,
-      eyelidDuration: 0,
-      eyelidGlowEyes: false,
-      ambientDarkness: 0,
-      ambientStartDarkness: 0,
-      ambientTargetDarkness: 0,
-      ambientFrame: 0,
-      ambientDuration: 0,
-      ambientLitLights: 9,
-      ambientLightRadiusScale: 1,
-      sceneOverlayMode: "NONE",
-      sceneOverlayAlpha: 0,
-      sceneOverlayStartAlpha: 0,
-      sceneOverlayTargetAlpha: 0,
-      sceneOverlayGlitch: 0,
-      sceneOverlayStartGlitch: 0,
-      sceneOverlayTargetGlitch: 0,
-      sceneOverlayFrame: 0,
-      sceneOverlayDuration: 0,
-      floorSigilStyle: "NONE",
-      floorSigilX: 256,
-      floorSigilY: 256,
-      floorSigilRadius: 52,
-      floorSigilGlow: 0,
-      floorSigilStartGlow: 0,
-      floorSigilTargetGlow: 0,
-      floorSigilFrame: 0,
-      floorSigilDuration: 0,
-      floorSigilLitCandles: 0,
-      floorSigilColorHex: "#DE2626",
-      echoAlpha: 0,
-      echoStartAlpha: 0,
-      echoTargetAlpha: 0,
-      echoColorHex: "#DE2626",
-      echoFrame: 0,
-      echoDuration: 0,
-      playerPose: "STANDING",
-      banner: null
-    };
-    this.lastMapLoadLevel = null;
-  }
+  cutscenes = /* @__PURE__ */ new Map();
+  triggers = [];
+  triggerCooldowns = /* @__PURE__ */ new Map();
+  // Active VM Execution State
+  activeCutscene = null;
+  pc = 0;
+  labels = /* @__PURE__ */ new Map();
+  waitFrames = 0;
+  waitingMode = "NONE";
+  waitingActorId = null;
+  elapsedCutsceneFrames = 0;
+  playbackSpeed = 1;
+  queuedCutsceneSlug = null;
+  ppuRenderer = new CutscenePpuRenderer();
+  // Dynamic Cutscene Actor Packets & Player Path Queue
+  cutsceneActors = /* @__PURE__ */ new Map();
+  playerPathQueue = [];
+  playerPathSpeed = 2;
+  // Camera Override & SNES PPU State
+  camera = {
+    active: false,
+    x: 0,
+    y: 0,
+    startX: 0,
+    startY: 0,
+    targetX: 0,
+    targetY: 0,
+    frame: 0,
+    duration: 0,
+    returningToPlayer: false
+  };
+  ppu = {
+    fadeAlpha: 0,
+    fadeStartAlpha: 0,
+    fadeTargetAlpha: 0,
+    fadeColorHex: "#000000",
+    fadeFrame: 0,
+    fadeDuration: 0,
+    letterboxProgress: 0,
+    irisActive: false,
+    irisMode: "OPEN",
+    irisProgress: 1,
+    irisCenterX: 0,
+    irisCenterY: 0,
+    irisFrame: 0,
+    irisDuration: 0,
+    mosaicActive: false,
+    mosaicBlockSize: 1,
+    mosaicMaxBlock: 12,
+    mosaicFrame: 0,
+    mosaicDuration: 0,
+    colorMathActive: false,
+    colorMathColorHex: "#DE2626",
+    colorMathAlpha: 0,
+    colorMathStartAlpha: 0,
+    colorMathTargetAlpha: 0,
+    colorMathFrame: 0,
+    colorMathDuration: 0,
+    colorMathFogBands: false,
+    hdmaWaveActive: false,
+    hdmaWaveAmplitude: 4,
+    hdmaWaveColorHex: "#38bdf8",
+    hdmaWaveFrame: 0,
+    hdmaWaveDuration: 0,
+    eyelidOpen: 1,
+    eyelidStartOpen: 1,
+    eyelidTargetOpen: 1,
+    eyelidFrame: 0,
+    eyelidDuration: 0,
+    eyelidGlowEyes: false,
+    ambientDarkness: 0,
+    ambientStartDarkness: 0,
+    ambientTargetDarkness: 0,
+    ambientFrame: 0,
+    ambientDuration: 0,
+    ambientLitLights: 9,
+    ambientLightRadiusScale: 1,
+    sceneOverlayMode: "NONE",
+    sceneOverlayAlpha: 0,
+    sceneOverlayStartAlpha: 0,
+    sceneOverlayTargetAlpha: 0,
+    sceneOverlayGlitch: 0,
+    sceneOverlayStartGlitch: 0,
+    sceneOverlayTargetGlitch: 0,
+    sceneOverlayFrame: 0,
+    sceneOverlayDuration: 0,
+    floorSigilStyle: "NONE",
+    floorSigilX: 256,
+    floorSigilY: 256,
+    floorSigilRadius: 52,
+    floorSigilGlow: 0,
+    floorSigilStartGlow: 0,
+    floorSigilTargetGlow: 0,
+    floorSigilFrame: 0,
+    floorSigilDuration: 0,
+    floorSigilLitCandles: 0,
+    floorSigilColorHex: "#DE2626",
+    echoAlpha: 0,
+    echoStartAlpha: 0,
+    echoTargetAlpha: 0,
+    echoColorHex: "#DE2626",
+    echoFrame: 0,
+    echoDuration: 0,
+    playerPose: "STANDING",
+    banner: null
+  };
+  lastMapLoadLevel = null;
   queueCutscene(slug) {
     this.queuedCutsceneSlug = slug;
   }
@@ -386,6 +384,12 @@ class CutsceneDirectorVM {
     } else if (trg.actionType === "OPEN_DIALOG") {
       if (trg.onceFlagKey) worldState.setFlag(trg.onceFlagKey, true);
       dialogEngine.openDialog(trg.targetSlug, worldState, ctx);
+    } else if (trg.actionType === "TRIGGER_VFX") {
+      if (trg.onceFlagKey) worldState.setFlag(trg.onceFlagKey, true);
+      bridge.triggerVfx?.(trg.targetSlug);
+    } else if (trg.actionType === "CLEAR_VFX") {
+      if (trg.onceFlagKey) worldState.setFlag(trg.onceFlagKey, true);
+      bridge.clearVfx?.();
     } else {
       console.warn(`[${E_GAMING_TRIGGER_INVALID}] Unsupported trigger action '${trg.actionType}'`);
     }
@@ -1002,6 +1006,16 @@ class CutsceneDirectorVM {
         if (bridge.warpLevel && cmd.level_slug) {
           bridge.warpLevel(String(cmd.level_slug), Number(cmd.spawn_x || 256), Number(cmd.spawn_y || 256));
         }
+        return false;
+      case "VFX_PLAY":
+      case "TRIGGER_VFX": {
+        const slug = String(cmd.vfx_slug || cmd.slug || "");
+        const dur = cmd.duration_sec !== void 0 ? Number(cmd.duration_sec) : void 0;
+        if (slug) bridge.triggerVfx?.(slug, dur);
+        return false;
+      }
+      case "CLEAR_VFX":
+        bridge.clearVfx?.();
         return false;
       default:
         return false;

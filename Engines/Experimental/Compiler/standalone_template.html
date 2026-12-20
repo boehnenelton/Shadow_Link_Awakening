@@ -14,27 +14,30 @@
     main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; background: #050505; position: relative; padding: 6px; width: 100%; }
     #canvas-container { border: 3px solid #DE2626; box-shadow: 0 0 30px rgba(222,38,38,0.4); background: #000000; position: relative; width: 448px; height: 448px; max-width: 90vw; max-height: 90vw; aspect-ratio: 1 / 1; }
     canvas { display: block; image-rendering: pixelated; width: 100%; height: 100%; }
-    #gamepad-deck { width: 100%; max-width: 640px; background: rgba(9, 9, 11, 0.95); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 6px 12px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); flex-shrink: 0; touch-action: none; }
-    .joystick-outer { position: relative; width: 116px; height: 116px; background: #18181b; border: 2px solid rgba(255,255,255,0.25); border-radius: 50%; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: pointer; }
+    #controls-bar { margin-top: 6px; font-size: 10px; color: #a1a1aa; text-align: center; display: none; gap: 6px; justify-content: center; flex-wrap: wrap; z-index: 10; }
+    .room-btn { background: #18181b; color: #f4f4f5; border: 1px solid #3f3f46; border-radius: 4px; padding: 3px 8px; font-family: monospace; cursor: pointer; font-size: 10px; }
+    .room-btn.active { background: #DE2626; border-color: #f87171; color: #ffffff; font-weight: bold; }
+    #gamepad-deck { width: 100%; max-width: 640px; background: rgba(9, 9, 11, 0.95); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 6px 12px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); flex-shrink: 0; touch-action: none !important; }
+    .joystick-outer { position: relative; width: 116px; height: 116px; background: #18181b; border: 2px solid rgba(255,255,255,0.25); border-radius: 50%; display: flex; align-items: center; justify-content: center; touch-action: none !important; cursor: pointer; }
     .joystick-outer.active { border-color: #DE2626; box-shadow: 0 0 16px rgba(222,38,38,0.45); }
     .joystick-knob { position: absolute; width: 48px; height: 48px; background: #FFFFFF; border: 2px solid #FFFFFF; border-radius: 50%; display: flex; align-items: center; justify-content: center; pointer-events: none; }
     .joystick-core { width: 18px; height: 18px; background: #000000; border-radius: 50%; border: 1px solid #71717a; }
-    .joystick-knob.active, .joystick-outer.active .joystick-knob { background: #DE2626; border-color: #f87171; }
+    .joystick-knob.active, .joystick-outer.active .joystick-knob { background: #DE2626; border-color: #f87171; box-shadow: 0 0 16px rgba(222,38,38,0.85); }
     .joystick-knob.active .joystick-core, .joystick-outer.active .joystick-core { background: #FFFFFF; border-color: #FFFFFF; }
     .center-pills { display: flex; flex-direction: column; align-items: center; gap: 8px; background: rgba(24, 24, 27, 0.85); padding: 8px 12px; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; }
-    .pill-row { display: flex; align-items: center; gap: 6px; cursor: pointer; touch-action: none; }
-    .pill-btn { width: 32px; height: 10px; background: #FFFFFF; border: 1px solid #FFFFFF; border-radius: 8px; transform: rotate(-15deg); cursor: pointer; }
-    .pill-row:active .pill-btn, .pill-btn.active { background: #DE2626; border-color: #f87171; }
+    .pill-row { display: flex; align-items: center; gap: 6px; cursor: pointer; touch-action: none !important; }
+    .pill-btn { width: 32px; height: 10px; background: #FFFFFF; border: 1px solid #FFFFFF; border-radius: 8px; transform: rotate(-15deg); cursor: pointer; touch-action: none !important; }
+    .pill-row:active .pill-btn, .pill-row.active .pill-btn, .pill-btn.active { background: #DE2626; border-color: #f87171; box-shadow: 0 0 10px rgba(222,38,38,0.85); }
     .pill-label { font-size: 8px; font-weight: bold; color: #a1a1aa; text-transform: uppercase; letter-spacing: 1px; pointer-events: none; }
-    .action-cluster { position: relative; width: 128px; height: 128px; background: rgba(24, 24, 27, 0.85); border: 1px solid rgba(255,255,255,0.12); border-radius: 50%; display: flex; align-items: center; justify-content: center; touch-action: none; }
-    .act-btn { position: absolute; width: 44px; height: 44px; border-radius: 50%; font-size: 16px; font-weight: 900; color: #000000; background: #FFFFFF; border: 2px solid #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 12px rgba(255,255,255,0.25); touch-action: none; }
+    .action-cluster { position: relative; width: 128px; height: 128px; background: rgba(24, 24, 27, 0.85); border: 1px solid rgba(255,255,255,0.12); border-radius: 50%; display: flex; align-items: center; justify-content: center; touch-action: none !important; }
+    .act-btn { position: absolute; width: 44px; height: 44px; border-radius: 50%; font-size: 16px; font-weight: 900; color: #000000; background: #FFFFFF; border: 2px solid #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 12px rgba(255,255,255,0.25); touch-action: none !important; }
     .btn-x { top: 2px; left: 42px; }
     .btn-y { top: 42px; left: 2px; }
     .btn-b { bottom: 2px; left: 42px; }
     .btn-a { top: 42px; right: 2px; }
-    .act-btn:active, .act-btn.active { background: #DE2626; color: #FFFFFF; border-color: #f87171; transform: scale(0.92); }
-    #intro-screen { position: absolute; inset: 0; z-index: 100; background: #050204; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
-    #dialog-box { display: none; position: absolute; left: 10px; right: 10px; bottom: 28px; z-index: 50; background: rgba(0, 0, 0, 0.94); border: 2px solid #DE2626; border-radius: 8px; padding: 10px 12px; font-family: monospace; }
+    .act-btn:active, .act-btn.active { background: #DE2626; color: #FFFFFF; border-color: #f87171; transform: scale(0.92); box-shadow: 0 0 18px rgba(222,38,38,0.9); }
+    #intro-screen { position: absolute; inset: 0; z-index: 100; background: #050204; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; cursor: pointer; }
+    #dialog-box { display: none; position: absolute; left: 10px; right: 10px; bottom: 28px; z-index: 50; background: rgba(5, 2, 4, 0.95); border: 2px solid #DE2626; border-radius: 8px; padding: 10px 12px; font-family: monospace; cursor: pointer; box-shadow: 0 0 18px rgba(222,38,38,0.5); }
     footer { background: #09090b; border-top: 1px solid #27272a; padding: 6px 20px; font-size: 10px; color: #71717a; text-align: center; flex-shrink: 0; width: 100%; }
   </style>
 </head>
@@ -44,7 +47,7 @@
       <h1>Sword Slasher 2: Shadow Link's Awakening <span class="badge">STANDALONE v300</span></h1>
       <div class="subtitle">BEJSON 105 Pure Data Engine · O(1) Field Map Cache</div>
     </div>
-    <div style="font-size: 11px; color: #34d399; font-weight: bold;">OFFLINE READY</div>
+    <div style="font-size: 11px; color: #34d399; font-weight: bold;">● OFFLINE READY</div>
   </header>
 
   <main>
@@ -56,12 +59,21 @@
         <p style="font-size: 9px; color: #71717a; margin-top: 16px;">Author: Elton Boehnen · BEJSON 105 Pure Data Runtime</p>
       </div>
       <canvas id="gameCanvas" width="448" height="448"></canvas>
-      <div id="debug-mode-badge" style="display:none; position:absolute; top:42px; left:10px; background:rgba(245,158,11,0.25); border:1px solid #f59e0b; color:#fcd34d; font-size:9px; font-weight:bold; padding:2px 6px; border-radius:4px; pointer-events:none;">DEBUG MODE</div>
+      <div id="debug-mode-badge" style="display:none; position:absolute; bottom:28px; right:10px; background:rgba(245,158,11,0.25); border:1px solid #f59e0b; color:#fcd34d; font-size:9px; font-weight:bold; padding:2px 6px; border-radius:4px; pointer-events:none; z-index:20;">● DEBUG DOMAIN</div>
       <div id="dialog-box">
-        <div id="dialog-speaker" style="color:#DE2626; font-size:10px; font-weight:bold; margin-bottom:4px;"></div>
-        <div id="dialog-text" style="color:#FFFFFF; font-size:11px; line-height:1.4;"></div>
-        <div style="color:#a1a1aa; font-size:9px; margin-top:6px; text-align:right;">[A / SPACE] CONTINUE</div>
+        <div id="dialog-speaker" style="color:#DE2626; font-size:10px; font-weight:bold; margin-bottom:4px; text-transform:uppercase; letter-spacing:1px;"></div>
+        <div id="dialog-text" style="color:#FFFFFF; font-size:11px; line-height:1.45; white-space:pre-wrap;"></div>
+        <div id="dialog-choices" style="display:flex; flex-direction:column; gap:4px; margin-top:6px;"></div>
+        <div style="color:#a1a1aa; font-size:9px; margin-top:6px; text-align:right;">[A / E / SPACE] CONTINUE</div>
       </div>
+    </div>
+
+    <div id="controls-bar">
+      <span style="color: #fbbf24; font-weight: bold; align-self: center;">DOMAIN:</span>
+      <button id="btn-room-debug" class="room-btn">🔧 Debug Chamber [1]</button>
+      <button id="btn-room-sanctuary" class="room-btn active">🏠 Shadow Cave [2]</button>
+      <button id="btn-room-cavern" class="room-btn">🗺️ Overworld 8x8 [3]</button>
+      <button id="btn-room-courtyard" class="room-btn">🏰 Ganon's Tower [4]</button>
     </div>
 
     <!-- SELECT: System & Debug Overlay -->
@@ -72,7 +84,10 @@
           <button id="btn-close-select" style="background:#27272a; border:1px solid #3f3f46; color:#FFFFFF; border-radius:4px; padding:2px 8px; cursor:pointer;">X</button>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; background:#18181b; padding:10px; border-radius:6px;">
-          <span style="font-size:11px; color:#fbbf24; font-weight:bold;">DEBUG MODE (ENABLES WARPS)</span>
+          <div>
+            <div style="font-size:11px; color:#fbbf24; font-weight:bold;">DEBUG MODE (ENABLES WARPS)</div>
+            <div id="label-active-realm" style="font-size:10px; color:#34d399; margin-top:2px;">[GAME WORLD 1] SHADOW CAVE</div>
+          </div>
           <button id="btn-toggle-debug" style="background:#27272a; border:1px solid #52525b; color:#FFFFFF; border-radius:6px; padding:5px 12px; font-size:10px; font-weight:bold; cursor:pointer; font-family:monospace;">DEBUG: OFF</button>
         </div>
         <div id="debug-warp-panel" style="display:none; grid-template-columns:repeat(2,1fr); gap:6px;">
@@ -81,10 +96,12 @@
           <button id="btn-warp-tower" style="background:#000; border:1px solid #DE2626; color:#FFF; padding:6px; border-radius:6px; font-size:10px; cursor:pointer; font-family:monospace;">GANON'S TOWER</button>
           <button id="btn-warp-debug" style="background:#000; border:1px solid #f59e0b; color:#fbbf24; padding:6px; border-radius:6px; font-size:10px; cursor:pointer; font-family:monospace;">DEBUG CHAMBER</button>
         </div>
-        <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:6px;">
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
           <button id="btn-toggle-god" style="background:#000; border:1px solid #3f3f46; color:#FFF; padding:6px; border-radius:6px; font-size:10px; cursor:pointer; font-family:monospace;">GOD: OFF</button>
           <button id="btn-debug-heal" style="background:#000; border:1px solid #3f3f46; color:#FFF; padding:6px; border-radius:6px; font-size:10px; cursor:pointer; font-family:monospace;">FULL HEAL</button>
+          <button id="btn-debug-refill" style="background:#000; border:1px solid #3f3f46; color:#FFF; padding:6px; border-radius:6px; font-size:10px; cursor:pointer; font-family:monospace;">REFILL AMMO</button>
         </div>
+        <div id="debug-status-msg" style="display:none; background:#000; border:1px solid #DE2626; color:#FFF; border-radius:4px; padding:5px 8px; font-size:10px;"></div>
         <button id="btn-resume-game" style="background:#DE2626; border:none; color:#FFFFFF; padding:9px; border-radius:6px; font-weight:bold; font-size:11px; cursor:pointer; font-family:monospace;">RESUME GAME</button>
       </div>
     </div>
@@ -96,8 +113,41 @@
           <span style="font-weight:bold; font-size:12px;">INVENTORY &amp; LOADOUT [START]</span>
           <button id="btn-close-subscreen" style="background:#18181b; border:1px solid #3f3f46; color:#FFFFFF; border-radius:4px; padding:2px 8px; cursor:pointer;">X</button>
         </div>
-        <div id="subscreen-body" style="display:flex; flex-direction:column; gap:6px;"></div>
+        <div style="display:flex; gap:6px;">
+          <button id="tab-subscreen-yitems" style="flex:1; background:#DE2626; color:#fff; border:1px solid #DE2626; border-radius:6px; padding:6px; font-size:10px; font-weight:bold; cursor:pointer; font-family:monospace;">Y-ITEMS</button>
+          <button id="tab-subscreen-gear" style="flex:1; background:#18181b; color:#a1a1aa; border:1px solid #3f3f46; border-radius:6px; padding:6px; font-size:10px; font-weight:bold; cursor:pointer; font-family:monospace;">EQUIPMENT</button>
+        </div>
+        <div id="subscreen-counters" style="display:flex; justify-content:space-between; background:#09090b; border:1px solid #27272a; border-radius:6px; padding:6px 10px; font-size:11px;"></div>
+        <div id="subscreen-body" style="display:flex; flex-direction:column; gap:6px; min-height:130px;"></div>
         <button id="btn-close-subscreen-bottom" style="background:#DE2626; border:none; color:#FFFFFF; padding:8px; border-radius:6px; font-weight:bold; font-size:11px; cursor:pointer; font-family:monospace;">CLOSE</button>
+      </div>
+    </div>
+
+    <!-- X-BUTTON: Context-Sensitive Spatial World Map Overlay -->
+    <div id="spatial-map-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.92); z-index:1000; align-items:center; justify-content:center; padding:12px;">
+      <div style="background:#09090b; border:3px solid #DE2626; border-radius:12px; width:100%; max-width:560px; padding:14px; box-shadow:0 0 32px rgba(222,38,38,0.65); display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #27272a; padding-bottom:8px; gap:8px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span id="spatial-map-badge" style="background:#DE2626; color:#fff; padding:3px 8px; border-radius:4px; font-size:10px; font-weight:bold;">SUPERTILE MAP</span>
+            <span id="spatial-map-subtitle" style="font-size:10px; color:#a1a1aa; font-weight:bold;">SUPERTILE 0x00 · SHADOW CAVE</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button id="btn-spatial-toggle-domain" style="background:#18181b; border:1px solid rgba(245,158,11,0.7); color:#fbbf24; border-radius:6px; padding:4px 8px; font-size:9px; font-weight:bold; cursor:pointer; font-family:monospace;">VIEW 8x8 OVERWORLD</button>
+            <button id="btn-spatial-close-top" style="background:#27272a; border:1px solid #3f3f46; color:#fff; border-radius:4px; padding:3px 8px; cursor:pointer;">X</button>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#18181b; border:1px solid #27272a; border-radius:6px; padding:6px 10px; font-size:10px; flex-wrap:wrap; gap:6px;">
+          <div id="spatial-map-stats" style="display:flex; gap:12px; color:#a1a1aa;"></div>
+          <button id="btn-spatial-toggle-tilt" style="display:none; background:#09090b; border:1px solid #3f3f46; color:#e4e4e7; border-radius:4px; padding:2px 8px; font-size:9px; font-weight:bold; cursor:pointer; font-family:monospace;">PERSPECTIVE: MODE 7</button>
+        </div>
+        <div id="spatial-map-body" style="background:#18181b; border:1px solid #27272a; border-radius:8px; padding:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden;"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #27272a; padding-top:8px; font-size:10px; color:#a1a1aa;">
+          <span id="spatial-map-footer-coords">WORLD POS: (256, 256)</span>
+          <div style="display:flex; gap:6px;">
+            <button id="btn-spatial-warp-home" style="background:#18181b; border:1px solid rgba(245,158,11,0.7); color:#fbbf24; border-radius:6px; padding:5px 10px; font-size:9px; font-weight:bold; cursor:pointer; font-family:monospace;">WARP: HOME</button>
+            <button id="btn-spatial-close-bottom" style="background:#DE2626; border:none; color:#fff; border-radius:6px; padding:5px 12px; font-size:9px; font-weight:bold; cursor:pointer; font-family:monospace;">CLOSE [X]</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -167,34 +217,37 @@
         if (Ctx) audioCtx = new Ctx();
       }
       if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(err => console.warn('[Audio] Resume warning:', err));
+        audioCtx.resume().catch(() => {});
       }
     }
-    function playTone(f1, f2, dur, type = 'sawtooth', vol = 0.28) {
+    function playTone(f1, f2, dur, type = 'sawtooth', vol = 0.25) {
       initAudio();
       if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(f1, now);
-      if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(1, f2), now + dur);
-      gain.gain.setValueAtTime(vol, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + dur);
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f1, now);
+        if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(1, f2), now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      } catch (_err) { /* ignore suspended audio in headless */ }
     }
 
-    // Parse BEJSON Levels, Weapons & Dialogs via O(1) Field Map Cache
+    // ---- BEJSON Pure-Data Parsers (O(1) Field Map Cache) ----
     const levelsBySlug = new Map();
+    const levelsByUuid = new Map();
     const levelsDoc = bejson.getDoc('levels');
     if (levelsDoc && Array.isArray(levelsDoc.Values)) {
       for (const row of levelsDoc.Values) {
         const slug = String(bejson.get('levels', row, 'lvl_slug_code') || '');
         if (!slug) continue;
-        levelsBySlug.set(slug, {
+        const entry = {
           uuid: String(bejson.get('levels', row, 'lvl_uuid') || ''),
           slug,
           title: String(bejson.get('levels', row, 'lvl_display_title') || slug),
@@ -203,7 +256,9 @@
           tileSize: Number(bejson.get('levels', row, 'lvl_tile_unit_size_px')) || 16,
           victoryType: String(bejson.get('levels', row, 'lvl_victory_condition_type') || ''),
           isEnabled: bejson.get('levels', row, 'lvl_is_enabled_flag') !== false
-        });
+        };
+        levelsBySlug.set(slug, entry);
+        if (entry.uuid) levelsByUuid.set(entry.uuid, entry);
       }
     }
 
@@ -222,66 +277,442 @@
       }
     }
 
-    let combatRules = { hpPerHeart: 4, defaultMaxHp: 120, affinityAdvantageMult: 1.3 };
+    const triggersList = [];
+    const triggersDoc = bejson.getDoc('triggers');
+    if (triggersDoc && Array.isArray(triggersDoc.Values)) {
+      for (const row of triggersDoc.Values) {
+        const slug = String(bejson.get('triggers', row, 'trg_slug_code') || '');
+        if (!slug) continue;
+        let bounds = null;
+        try { bounds = JSON.parse(String(bejson.get('triggers', row, 'trg_bounds_json') || 'null')); } catch (_) {}
+        triggersList.push({
+          slug,
+          hookType: String(bejson.get('triggers', row, 'trg_hook_type') || 'ON_TOUCH'),
+          levelSlug: String(bejson.get('triggers', row, 'trg_lvl_slug_code') || ''),
+          bounds,
+          actionType: String(bejson.get('triggers', row, 'trg_action_type') || ''),
+          targetSlug: String(bejson.get('triggers', row, 'trg_target_slug_code') || ''),
+          enabled: Boolean(bejson.get('triggers', row, 'trg_is_enabled_flag'))
+        });
+      }
+    }
+
+    const vfxPresets = new Map();
+    const vfxDoc = bejson.getDoc('vfx_presets');
+    if (vfxDoc && Array.isArray(vfxDoc.Values)) {
+      for (const row of vfxDoc.Values) {
+        const slug = String(bejson.get('vfx_presets', row, 'vfx_slug_code') || '');
+        if (!slug) continue;
+        vfxPresets.set(slug, {
+          slug,
+          displayName: String(bejson.get('vfx_presets', row, 'vfx_display_name') || slug),
+          weatherMode: String(bejson.get('vfx_presets', row, 'vfx_weather_mode') || 'NONE'),
+          rainDensity: Number(bejson.get('vfx_presets', row, 'vfx_rain_density') || 0),
+          windAngleRad: Number(bejson.get('vfx_presets', row, 'vfx_wind_angle_rad') || 0),
+          rainSpeedPx: Number(bejson.get('vfx_presets', row, 'vfx_rain_speed_px') || 260),
+          primaryColor: String(bejson.get('vfx_presets', row, 'vfx_primary_color_hex') || '#FFFFFF'),
+          secondaryColor: String(bejson.get('vfx_presets', row, 'vfx_secondary_color_hex') || '#DE2626'),
+          tintAlpha: Number(bejson.get('vfx_presets', row, 'vfx_tint_alpha') || 0),
+          lightningEnabled: Boolean(bejson.get('vfx_presets', row, 'vfx_lightning_enabled')),
+          shockwaveEnabled: Boolean(bejson.get('vfx_presets', row, 'vfx_shockwave_enabled')),
+          flashAlpha: Number(bejson.get('vfx_presets', row, 'vfx_flash_alpha') || 0)
+        });
+      }
+    }
+
+    const actorStatsBySlug = new Map();
+    const actorStatsDoc = bejson.getDoc('actor_stats');
+    if (actorStatsDoc && Array.isArray(actorStatsDoc.Values)) {
+      for (const row of actorStatsDoc.Values) {
+        const slug = String(bejson.get('actor_stats', row, 'stat_archetype_slug_code') || '');
+        if (!slug) continue;
+        actorStatsBySlug.set(slug, {
+          maxHp: Number(bejson.get('actor_stats', row, 'stat_max_health_points_metric')) || 40,
+          baseAttack: Number(bejson.get('actor_stats', row, 'stat_base_attack_power_metric')) || 12
+        });
+      }
+    }
+
+    let combatRules = { hpPerHeart: 20, defaultMaxHp: 120, affinityAdvantageMult: 1.3 };
+    const swordSpecs = [];
+    const tunicSpecs = [];
+    const shieldSpecs = [];
     const combatDoc = bejson.getDoc('weapons_combat_registry');
     if (combatDoc && Array.isArray(combatDoc.Values)) {
       for (const row of combatDoc.Values) {
-        if (bejson.get('weapons_combat_registry', row, 'wcr_equipment_class_type') === 'COMBAT_RULES') {
+        const cls = String(bejson.get('weapons_combat_registry', row, 'wcr_equipment_class_type') || '');
+        const slug = String(bejson.get('weapons_combat_registry', row, 'wcr_slug_code') || '');
+        const name = String(bejson.get('weapons_combat_registry', row, 'wcr_display_name') || slug);
+        const tier = Number(bejson.get('weapons_combat_registry', row, 'wcr_tier_level_int') || 1);
+        const dmg = Number(bejson.get('weapons_combat_registry', row, 'wcr_attack_damage_metric') || 25);
+        const color = String(bejson.get('weapons_combat_registry', row, 'wcr_accent_color_hex') || '#DE2626');
+        if (cls === 'COMBAT_RULES') {
           try {
             const parsed = JSON.parse(String(bejson.get('weapons_combat_registry', row, 'wcr_rules_config_json') || '{}'));
-            combatRules.hpPerHeart = Number(parsed.hp_per_heart || 4);
+            combatRules.hpPerHeart = Number(parsed.hp_per_heart || 20);
             combatRules.defaultMaxHp = Number(parsed.default_max_hp || 120);
-            combatRules.affinityAdvantageMult = Number(parsed.affinity_advantage_mult || 1.3);
-          } catch (err) {
-            console.warn('[Standalone Combat] Failed parsing COMBAT_RULES:', err);
-          }
+          } catch (_) {}
+        } else if (cls === 'SWORD') {
+          swordSpecs.push({ slug, name, tier, dmg, color });
+        } else if (cls === 'TUNIC') {
+          tunicSpecs.push({ slug, name, tier, color });
+        } else if (cls === 'SHIELD') {
+          shieldSpecs.push({ slug, name, tier, color });
         }
       }
     }
 
-    // Runtime State
+    const worldObjectsByLevel = new Map();
+    const objectsDoc = bejson.getDoc('objects');
+    if (objectsDoc && Array.isArray(objectsDoc.Values)) {
+      for (const row of objectsDoc.Values) {
+        const lvlUuid = String(bejson.get('objects', row, 'obj_lvl_uuid_fk') || '');
+        const lvl = levelsByUuid.get(lvlUuid);
+        if (!lvl) continue;
+        if (!worldObjectsByLevel.has(lvl.slug)) worldObjectsByLevel.set(lvl.slug, []);
+        worldObjectsByLevel.get(lvl.slug).push({
+          uuid: String(bejson.get('objects', row, 'obj_uuid') || ''),
+          category: String(bejson.get('objects', row, 'obj_prop_category_type') || ''),
+          slug: String(bejson.get('objects', row, 'obj_slug_code') || ''),
+          name: String(bejson.get('objects', row, 'obj_display_name') || ''),
+          tileX: Number(bejson.get('objects', row, 'obj_tile_coord_x_index')) || 0,
+          tileY: Number(bejson.get('objects', row, 'obj_tile_coord_y_index')) || 0,
+          solid: Boolean(bejson.get('objects', row, 'obj_is_solid_blocking_flag'))
+        });
+      }
+    }
+
+    // ---- SVG Sprite Preloader (sprites_manifest.105a.bejson) ----
+    const spriteCache = new Map();
+    const spriteMeta = new Map();
+    const spritesDoc = bejson.getDoc('sprites_manifest');
+    if (spritesDoc && Array.isArray(spritesDoc.Values)) {
+      for (const row of spritesDoc.Values) {
+        const slug = String(bejson.get('sprites_manifest', row, 'spr_slug_code') || '');
+        const uri = String(bejson.get('sprites_manifest', row, 'spr_image_source_data_uri') || '');
+        if (!slug || !uri) continue;
+        spriteMeta.set(slug, {
+          frameWidth: Number(bejson.get('sprites_manifest', row, 'spr_frame_width_px')) || 32,
+          frameHeight: Number(bejson.get('sprites_manifest', row, 'spr_frame_height_px')) || 32,
+          totalFrames: Number(bejson.get('sprites_manifest', row, 'spr_total_frames_count')) || 1
+        });
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = uri;
+        spriteCache.set(slug, img);
+      }
+    }
+    function getSprite(slug) {
+      const img = spriteCache.get(slug);
+      return img && img.complete && img.naturalWidth > 0 ? img : null;
+    }
+
+    // ---- BEJSON Terrain Chunk Matrix Caches ----
+    function buildInterior32Cache(docKey) {
+      const ground = Array.from({ length: 32 }, () => Array(32).fill(1));
+      const decor = Array.from({ length: 32 }, () => Array(32).fill(0));
+      const collision = Array.from({ length: 32 }, () => Array(32).fill(0));
+      const doc = bejson.getDoc(docKey);
+      if (doc && Array.isArray(doc.Values) && doc.Values.length > 0) {
+        const row0 = doc.Values[0];
+        try {
+          const gMat = JSON.parse(String(bejson.get(docKey, row0, 'chk_ground_layer_matrix_json') || '[]'));
+          const dMat = JSON.parse(String(bejson.get(docKey, row0, 'chk_decor_layer_matrix_json') || '[]'));
+          const cMat = JSON.parse(String(bejson.get(docKey, row0, 'chk_collision_bitmask_matrix_json') || '[]'));
+          for (let r = 0; r < 32; r++) {
+            for (let c = 0; c < 32; c++) {
+              ground[r][c] = gMat?.[r]?.[c] ?? 1;
+              decor[r][c] = dMat?.[r]?.[c] ?? 0;
+              collision[r][c] = cMat?.[r]?.[c] ?? 0;
+            }
+          }
+        } catch (err) { console.warn('[Standalone Chunk]', docKey, err); }
+      }
+      return { ground, decor, collision };
+    }
+    const shadowCaveChunk = buildInterior32Cache('cave_chunk_0_0');
+    const ganonsTowerChunk = buildInterior32Cache('ganons_tower_chunk_0_0');
+
+    const sector38Cache = (() => {
+      const ground = Array.from({ length: 32 }, () => Array(32).fill(10));
+      const decor = Array.from({ length: 32 }, () => Array(32).fill(0));
+      const collision = Array.from({ length: 32 }, () => Array(32).fill(0));
+      const quads = [
+        { key: 'overworld_grid_chunk_0_2', ox: 0, oy: 0 },
+        { key: 'overworld_grid_chunk_1_2', ox: 16, oy: 0 },
+        { key: 'overworld_grid_chunk_0_3', ox: 0, oy: 16 },
+        { key: 'overworld_grid_chunk_1_3', ox: 16, oy: 16 }
+      ];
+      for (const q of quads) {
+        const doc = bejson.getDoc(q.key);
+        if (!doc || !Array.isArray(doc.Values) || !doc.Values.length) continue;
+        const row0 = doc.Values[0];
+        try {
+          const gMat = JSON.parse(String(bejson.get(q.key, row0, 'chk_ground_layer_matrix_json') || '[]'));
+          const dMat = JSON.parse(String(bejson.get(q.key, row0, 'chk_decor_layer_matrix_json') || '[]'));
+          const cMat = JSON.parse(String(bejson.get(q.key, row0, 'chk_collision_bitmask_matrix_json') || '[]'));
+          for (let ly = 0; ly < 16; ly++) {
+            for (let lx = 0; lx < 16; lx++) {
+              ground[q.oy + ly][q.ox + lx] = gMat?.[ly]?.[lx] ?? 10;
+              decor[q.oy + ly][q.ox + lx] = dMat?.[ly]?.[lx] ?? 0;
+              collision[q.oy + ly][q.ox + lx] = cMat?.[ly]?.[lx] ?? 0;
+            }
+          }
+        } catch (_) {}
+      }
+      return { ground, decor, collision };
+    })();
+
+    const overworldSectors = new Map();
+    const owDoc = bejson.getDoc('overworld_sw_sectors');
+    if (owDoc && Array.isArray(owDoc.Values)) {
+      for (const row of owDoc.Values) {
+        try {
+          const col = Number(bejson.get('overworld_sw_sectors', row, 'chk_grid_coord_x_index'));
+          const rIdx = Number(bejson.get('overworld_sw_sectors', row, 'chk_grid_coord_y_index'));
+          if (Number.isNaN(col) || Number.isNaN(rIdx)) continue;
+          const sid = (rIdx << 3) | col;
+          overworldSectors.set(sid, {
+            sectorId: sid,
+            col,
+            row: rIdx,
+            biomeSlug: String(bejson.get('overworld_sw_sectors', row, 'chk_biome_slug_code') || 'dark_grass'),
+            title: String(bejson.get('overworld_sw_sectors', row, 'chk_sector_display_title') || `Sector 0x${sid.toString(16).toUpperCase()}`),
+            ground: JSON.parse(String(bejson.get('overworld_sw_sectors', row, 'chk_ground_layer_matrix_json') || '[]')),
+            decor: JSON.parse(String(bejson.get('overworld_sw_sectors', row, 'chk_decor_layer_matrix_json') || '[]')),
+            collision: JSON.parse(String(bejson.get('overworld_sw_sectors', row, 'chk_collision_bitmask_matrix_json') || '[]'))
+          });
+        } catch (_) {}
+      }
+    }
+
+    function isDebugPillarTile(col, row) {
+      const pillars = [[38, 22], [41, 22], [41, 25], [44, 22]];
+      for (const [pc, pr] of pillars) {
+        if (col >= pc && col <= pc + 1 && row >= pr && row <= pr + 1) return true;
+      }
+      return false;
+    }
+
+    function getTileAt(levelSlug, col, row) {
+      if (levelSlug === 'shadow_cave') {
+        if (col < 0 || col >= 32 || row < 0 || row >= 32) return { ground: 2, decor: 0, solid: true };
+        return {
+          ground: shadowCaveChunk.ground[row][col],
+          decor: shadowCaveChunk.decor[row][col],
+          solid: shadowCaveChunk.collision[row][col] === 1
+        };
+      }
+      if (levelSlug === 'ganons_tower') {
+        if (col < 0 || col >= 32 || row < 0 || row >= 32) return { ground: 2, decor: 0, solid: true };
+        return {
+          ground: ganonsTowerChunk.ground[row][col],
+          decor: ganonsTowerChunk.decor[row][col],
+          solid: ganonsTowerChunk.collision[row][col] === 1
+        };
+      }
+      if (levelSlug === 'overworld_grid') {
+        if (col < 0 || col >= 256 || row < 0 || row >= 256) return { ground: 2, decor: 0, solid: true };
+        const sid = ((row >> 5) << 3) | (col >> 5);
+        if (sid === 0x38 && row >= 224 && col < 32) {
+          const lr = row - 224;
+          return {
+            ground: sector38Cache.ground[lr][col],
+            decor: sector38Cache.decor[lr][col],
+            solid: sector38Cache.collision[lr][col] === 1,
+            biomeSlug: 'citadel_grounds'
+          };
+        }
+        const sec = overworldSectors.get(sid);
+        if (!sec) return { ground: 10, decor: 0, solid: false, biomeSlug: 'dark_grass' };
+        const lc = col & 31, lr = row & 31;
+        return {
+          ground: sec.ground?.[lr]?.[lc] ?? 10,
+          decor: sec.decor?.[lr]?.[lc] ?? 0,
+          solid: (sec.collision?.[lr]?.[lc] ?? 0) === 1,
+          biomeSlug: sec.biomeSlug
+        };
+      }
+      if (levelSlug === 'debug_chamber') {
+        const bound = col <= 0 || row <= 0 || col >= 63 || row >= 63;
+        return { ground: 1, decor: 0, solid: bound || isDebugPillarTile(col, row) };
+      }
+      return { ground: 1, decor: 0, solid: false };
+    }
+
+    // ---- Runtime Simulation State ----
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     const tileUnitPx = 16;
     const zoomScale = 1.25;
+
     let currentLevelSlug = 'shadow_cave';
     let tilesW = 32, tilesH = 32;
     let mapWorldWidth = 512, mapWorldHeight = 512;
     let px = 256, py = 256, playerFacing = 'DOWN';
+    let isMoving = false;
     let playerHp = combatRules.defaultMaxHp, playerMaxHp = combatRules.defaultMaxHp;
+    let playerHurtTime = 0;
+    let playerKnockback = { vx: 0, vy: 0 };
     let isDebugMode = false, isGodMode = false;
-    let swordCooldown = 0, slashAnim = null, tickCount = 0;
-    let props = [], enemies = [];
-    let activeDialogNodes = null, activeDialogIdx = 0;
+    let rupees = 50, bombs = 10, arrows = 30, smallKeys = 1;
+    let swordCooldown = 0, yItemCooldown = 0, slashAnim = null, tickCount = 0;
+    let flashOverlay = { alpha: 0, color: '#DE2626' };
+    let shakeTimer = 0, shakeIntensity = 0;
 
+    const yItemsCatalog = [
+      { id: 'shadow_boomerang', name: 'Shadow Boomerang', icon: '🪃', desc: 'Stuns enemies & sweeps distant pickups' },
+      { id: 'dark_bow', name: 'Dark Bow & Arrows', icon: '🏹', desc: 'Fires shadow arrows across the field' },
+      { id: 'shadow_crossbow', name: 'Shadow Crossbow', icon: '🎯', desc: 'High-impact crimson bolt projectile' }
+    ];
+    let activeYItem = 'shadow_boomerang';
+    let equippedSwordTier = 1, equippedTunicTier = 1, equippedShieldTier = 1;
+    let props = [], enemies = [], projectiles = [];
+    let visitedSectors = new Set([0x1B]);
+    let activeDialogNodes = null, activeDialogIdx = 0;
+    let subScreenTab = 'yItems';
+    let spatialMapViewMode = 'UNDERWORLD';
+    let spatialMapPerspectiveTilt = true;
+
+    // VFX Runtime State (rain/storm/lightning/shockwave/cinematic tint)
+    let activeVfx = null;
+    let vfxParticles = Array.from({ length: 160 }, () => ({ active: false, x: 0, y: 0, len: 12, speed: 300, alpha: 0.6 }));
+    let vfxLightningBolt = null;
+    let vfxLightningTimer = 1.6;
+    let vfxShockwave = null;
+
+    function triggerVfxPreset(slug) {
+      if (!slug || slug === 'vfx_clear') { activeVfx = null; vfxLightningBolt = null; vfxShockwave = null; return; }
+      const preset = vfxPresets.get(slug);
+      if (!preset) return;
+      activeVfx = preset;
+      const count = Math.min(vfxParticles.length, preset.rainDensity || 0);
+      for (let i = 0; i < vfxParticles.length; i++) {
+        const p = vfxParticles[i];
+        p.active = i < count;
+        p.x = Math.random() * canvas.width;
+        p.y = Math.random() * canvas.height;
+        p.len = 10 + Math.random() * 14;
+        p.speed = (preset.rainSpeedPx || 260) * (0.8 + Math.random() * 0.45);
+        p.alpha = 0.35 + Math.random() * 0.45;
+      }
+      if (preset.shockwaveEnabled) {
+        vfxShockwave = { x: canvas.width / 2, y: canvas.height / 2, r: 8, maxR: 170, color: preset.secondaryColor };
+      }
+      if (preset.flashAlpha > 0) {
+        flashOverlay = { alpha: preset.flashAlpha * 0.6, color: preset.secondaryColor };
+      }
+      if (preset.lightningEnabled) {
+        triggerLightning();
+      }
+    }
+
+    function triggerLightning() {
+      const segs = [];
+      let lx = 60 + Math.random() * (canvas.width - 120);
+      let ly = 0;
+      segs.push({ x: lx, y: ly });
+      while (ly < canvas.height * 0.72) {
+        ly += 24 + Math.random() * 28;
+        lx += (Math.random() - 0.5) * 38;
+        segs.push({ x: lx, y: ly });
+      }
+      vfxLightningBolt = { segs, timer: 14 };
+      flashOverlay = { alpha: 0.45, color: '#ffffff' };
+      shakeTimer = 12;
+      shakeIntensity = 5;
+      playTone(95, 28, 0.55, 'sawtooth', 0.35);
+    }
+
+    // ---- Dialog Box UI (BEJSON dialogs.105a) ----
     function openDialogSlug(slug) {
       const nodes = dialogsBySlug.get(slug);
       if (!nodes || !nodes.length) return;
       activeDialogNodes = nodes;
       activeDialogIdx = 0;
+      const first = nodes[0];
+      if (first && first.on_enter_vfx) triggerVfxPreset(first.on_enter_vfx);
       renderDialogBox();
     }
 
     function renderDialogBox() {
       const box = document.getElementById('dialog-box');
+      const choicesEl = document.getElementById('dialog-choices');
       if (!activeDialogNodes || activeDialogIdx >= activeDialogNodes.length) {
         box.style.display = 'none';
+        choicesEl.innerHTML = '';
         activeDialogNodes = null;
         return;
       }
       const node = activeDialogNodes[activeDialogIdx];
       document.getElementById('dialog-speaker').textContent = node.speaker || 'GANON';
-      document.getElementById('dialog-text').textContent = String(node.text || '');
+      document.getElementById('dialog-speaker').style.color = node.speaker_color_hex || '#DE2626';
+      document.getElementById('dialog-text').textContent = String(node.text || '').replace(/\{player_name\}/g, 'Shadow Link');
+      choicesEl.innerHTML = '';
+      if (Array.isArray(node.choices) && node.choices.length > 0) {
+        node.choices.forEach((ch, idx) => {
+          const btn = document.createElement('button');
+          btn.setAttribute('data-choice-idx', String(idx));
+          btn.textContent = `▸ ${ch.label}`;
+          btn.style.cssText = 'text-align:left;background:#18181b;color:#fff;border:1px solid #DE2626;border-radius:4px;font:10px monospace;padding:5px 8px;cursor:pointer;';
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if (Array.isArray(ch.effects)) {
+              for (const eff of ch.effects) {
+                if (eff.op === 'TRIGGER_VFX' && eff.vfx_slug) triggerVfxPreset(eff.vfx_slug);
+                else if (eff.op === 'CLEAR_VFX') triggerVfxPreset('vfx_clear');
+              }
+            }
+            if (ch.next_node_id) {
+              const targetIdx = activeDialogNodes.findIndex(n => n.id === ch.next_node_id);
+              activeDialogIdx = targetIdx >= 0 ? targetIdx : activeDialogNodes.length;
+            } else {
+              activeDialogIdx++;
+            }
+            const nextNode = activeDialogNodes && activeDialogNodes[activeDialogIdx];
+            if (nextNode && nextNode.on_enter_vfx) triggerVfxPreset(nextNode.on_enter_vfx);
+            playTone(523, 659, 0.1, 'triangle', 0.2);
+            renderDialogBox();
+          });
+          choicesEl.appendChild(btn);
+        });
+      }
       box.style.display = 'block';
     }
 
-    function switchLevel(slug, spawnX = null, spawnY = null) {
+    function advanceDialog(choiceIndex = 0) {
+      if (!activeDialogNodes) return;
+      const cur = activeDialogNodes[activeDialogIdx];
+      if (cur && Array.isArray(cur.choices) && cur.choices.length > 0) {
+        const ch = cur.choices[Math.min(choiceIndex, cur.choices.length - 1)];
+        const btn = document.querySelector(`#dialog-choices button[data-choice-idx="${cur.choices.indexOf(ch)}"]`);
+        if (btn) btn.click();
+        return;
+      }
+      activeDialogIdx++;
+      const nextNode = activeDialogNodes[activeDialogIdx];
+      if (nextNode && nextNode.on_enter_vfx) triggerVfxPreset(nextNode.on_enter_vfx);
+      playTone(523, 659, 0.1, 'triangle', 0.2);
+      renderDialogBox();
+    }
+
+    // ---- Level Switching & Entity Spawning ----
+    function switchLevel(rawSlug, spawnX = null, spawnY = null) {
+      let slug = rawSlug;
+      if (rawSlug === 'ganon_sanctuary') slug = 'ganons_tower';
+      else if (rawSlug === 'forgotten_cavern' || rawSlug === 'castle_courtyard') slug = 'overworld_grid';
+
       const lvl = levelsBySlug.get(slug);
       if (lvl && (!lvl.isEnabled || lvl.victoryType === 'DIMENSION_DISABLED') && slug !== 'debug_chamber') {
         playTone(140, 60, 0.14, 'square', 0.3);
         return;
       }
+
+      activeDialogNodes = null;
+      activeDialogIdx = 0;
+      renderDialogBox();
       currentLevelSlug = slug;
+      triggerVfxPreset('vfx_clear');
       tilesW = lvl ? lvl.width : (slug === 'overworld_grid' ? 256 : (slug === 'debug_chamber' ? 64 : 32));
       tilesH = lvl ? lvl.height : (slug === 'overworld_grid' ? 256 : (slug === 'debug_chamber' ? 64 : 32));
       mapWorldWidth = tilesW * tileUnitPx;
@@ -290,16 +721,41 @@
       if (spawnX !== null && spawnY !== null) { px = spawnX; py = spawnY; }
       else if (slug === 'overworld_grid') { px = 1792; py = 1808; }
       else if (slug === 'ganons_tower') { px = 256; py = 408; }
-      else { px = mapWorldWidth / 2; py = mapWorldHeight / 2; }
+      else if (slug === 'shadow_cave') { px = 256; py = 256; }
+      else { px = mapWorldWidth / 2; py = mapWorldHeight / 2 + 40; }
+
+      projectiles = [];
 
       if (slug === 'debug_chamber') {
         props = [
-          { x: px - 90, y: py - 40, type: 'pot', destroyed: false },
-          { x: px + 90, y: py - 40, type: 'bush', destroyed: false }
+          { id: 'ped_boomerang', x: px - 120, y: py - 160, type: 'pedestal', itemId: 'shadow_boomerang', icon: '🪃', title: 'BOOMERANG', destroyed: false },
+          { id: 'ped_bow', x: px - 40, y: py - 160, type: 'pedestal', itemId: 'dark_bow', icon: '🏹', title: 'DARK BOW', destroyed: false },
+          { id: 'p1', x: px - 160, y: py - 60, type: 'pot', destroyed: false },
+          { id: 'p2', x: px - 200, y: py - 60, type: 'bush', destroyed: false },
+          { id: 'p3', x: px + 160, y: py - 60, type: 'pot', destroyed: false },
+          { id: 'p4', x: px + 200, y: py - 60, type: 'bush', destroyed: false }
         ];
+        const debugObjs = worldObjectsByLevel.get('debug_chamber') || [];
+        for (const obj of debugObjs) {
+          if (obj.slug === 'ped_crossbow' || obj.slug.startsWith('chest_')) {
+            props.push({
+              id: obj.slug,
+              x: obj.tileX * tileUnitPx,
+              y: obj.tileY * tileUnitPx,
+              type: obj.slug === 'ped_crossbow' ? 'pedestal' : 'chest',
+              itemId: obj.slug === 'ped_crossbow' ? 'shadow_crossbow' : obj.slug,
+              icon: obj.slug === 'ped_crossbow' ? '🎯' : '📦',
+              title: obj.name || obj.slug,
+              opened: false,
+              destroyed: false
+            });
+          }
+        }
+        const gStat = actorStatsBySlug.get('guard') || { maxHp: 60, baseAttack: 15 };
+        const sStat = actorStatsBySlug.get('slime') || { maxHp: 35, baseAttack: 10 };
         enemies = [
-          { type: 'guard', x: px - 100, y: py - 110, hp: 60, maxHp: 60, hurtTime: 0 },
-          { type: 'slime', x: px + 100, y: py - 110, hp: 35, maxHp: 35, hurtTime: 0 }
+          { type: 'guard', name: 'Guard Knight', x: px - 120, y: py - 120, hp: gStat.maxHp, maxHp: gStat.maxHp, attack: gStat.baseAttack, hurtTime: 0, knockback: { vx: 0, vy: 0 }, aiState: 'PATROL', aiTimer: 25 },
+          { type: 'slime', name: 'Green Slime', x: px + 120, y: py - 120, hp: sStat.maxHp, maxHp: sStat.maxHp, attack: sStat.baseAttack, hurtTime: 0, knockback: { vx: 0, vy: 0 }, aiState: 'PATROL', aiTimer: 25 }
         ];
       } else if (slug === 'shadow_cave') {
         props = [
@@ -310,65 +766,335 @@
         ];
         enemies = [];
       } else {
-        // Corrupted Hyrule & Ganon's Tower: dark home world with zero hostile opposition
         props = [];
         enemies = [];
       }
-      playTone(523, 659, 0.14, 'triangle', 0.25);
+
+      // Sync room bar button highlight
+      const btnMap = { debug_chamber: 'btn-room-debug', shadow_cave: 'btn-room-sanctuary', overworld_grid: 'btn-room-cavern', ganons_tower: 'btn-room-courtyard' };
+      Object.values(btnMap).forEach(id => document.getElementById(id)?.classList.remove('active'));
+      if (btnMap[slug]) document.getElementById(btnMap[slug])?.classList.add('active');
+
+      const realmLbl = document.getElementById('label-active-realm');
+      if (realmLbl) {
+        realmLbl.textContent = slug === 'debug_chamber' ? '[DEBUG DOMAIN] TEST CHAMBER' : `[GAME WORLD] ${slug.toUpperCase()}`;
+        realmLbl.style.color = slug === 'debug_chamber' ? '#fbbf24' : '#34d399';
+      }
+
+      flashOverlay = { alpha: 0.25, color: '#DE2626' };
+      playTone(523, 659, 0.14, 'triangle', 0.22);
     }
 
-    const keys = {};
-    let joyVec = { x: 0, y: 0 };
+    // ---- Combat, Y-Items & Interact ----
+    function isSolidAt(testX, testY, halfW = 6, topOff = 2, botOff = 7) {
+      const minC = Math.floor((testX - halfW) / tileUnitPx);
+      const maxC = Math.floor((testX + halfW) / tileUnitPx);
+      const minR = Math.floor((testY - topOff) / tileUnitPx);
+      const maxR = Math.floor((testY + botOff) / tileUnitPx);
+      for (let rr = minR; rr <= maxR; rr++) {
+        for (let cc = minC; cc <= maxC; cc++) {
+          if (getTileAt(currentLevelSlug, cc, rr).solid) return true;
+        }
+      }
+      return false;
+    }
+
+    function openChest(prop) {
+      prop.opened = true;
+      if (String(prop.itemId || '').includes('tunic')) equippedTunicTier = Math.min(4, equippedTunicTier + 1);
+      else if (String(prop.itemId || '').includes('sword')) equippedSwordTier = Math.min(4, equippedSwordTier + 1);
+      else if (String(prop.itemId || '').includes('shield')) equippedShieldTier = Math.min(4, equippedShieldTier + 1);
+      flashOverlay = { alpha: 0.35, color: '#ffffff' };
+      playTone(659, 880, 0.18, 'triangle', 0.25);
+    }
 
     function doSlash() {
-      if (activeDialogNodes) { activeDialogIdx++; renderDialogBox(); return; }
+      if (activeDialogNodes) { advanceDialog(); return; }
       if (swordCooldown > 0) return;
-      playTone(520, 90, 0.12, 'sawtooth', 0.3);
-      slashAnim = { dir: playerFacing, timer: 14, maxTimer: 14 };
-      swordCooldown = 16;
-      const reach = 36;
+      playTone(520, 90, 0.12, 'sawtooth', 0.28);
+      slashAnim = { dir: playerFacing, timer: 16, maxTimer: 16 };
+      swordCooldown = 18;
+      const reach = 42;
       const hx = px + (playerFacing === 'RIGHT' ? reach : (playerFacing === 'LEFT' ? -reach : 0));
       const hy = py + (playerFacing === 'DOWN' ? reach : (playerFacing === 'UP' ? -reach : 0));
       props.forEach(p => {
-        if (!p.destroyed && Math.hypot(p.x - hx, p.y - hy) < 24) {
+        if (p.destroyed) return;
+        if (Math.hypot(p.x - hx, p.y - hy) < 26) {
+          if (p.type === 'chest') { if (!p.opened) openChest(p); return; }
+          if (p.type === 'pedestal') { if (p.itemId) { activeYItem = p.itemId; playTone(659, 880, 0.14, 'triangle', 0.25); } return; }
           p.destroyed = true;
+          rupees += 5;
           playTone(1200, 300, 0.1, 'sawtooth', 0.25);
         }
       });
       enemies.forEach(e => {
-        if (e.hp > 0 && Math.hypot(e.x - hx, e.y - hy) < 32) {
-          e.hp = Math.max(0, e.hp - 18);
-          e.hurtTime = 12;
-          playTone(140, 40, 0.12, 'sawtooth', 0.4);
+        if (e.hp > 0 && Math.hypot(e.x - hx, e.y - hy) < 34) {
+          e.hp = Math.max(0, e.hp - 25);
+          e.hurtTime = 16;
+          const dist = Math.max(1, Math.hypot(e.x - px, e.y - py));
+          e.knockback = { vx: ((e.x - px) / dist) * 10, vy: ((e.y - py) / dist) * 10 };
+          shakeTimer = 10; shakeIntensity = 5;
+          playTone(140, 40, 0.12, 'sawtooth', 0.35);
         }
       });
     }
 
-    function doInteract() {
-      if (activeDialogNodes) {
-        activeDialogIdx++;
-        renderDialogBox();
-        return;
+    function doYItem() {
+      if (activeDialogNodes || yItemCooldown > 0) return;
+      yItemCooldown = 18;
+      let vx = 0, vy = 0;
+      const sp = activeYItem === 'shadow_boomerang' ? 4.2 : 5.6;
+      if (playerFacing === 'UP') vy = -sp;
+      else if (playerFacing === 'DOWN') vy = sp;
+      else if (playerFacing === 'LEFT') vx = -sp;
+      else vx = sp;
+      if (activeYItem !== 'shadow_boomerang') {
+        if (arrows <= 0) return;
+        arrows--;
       }
-      if (currentLevelSlug === 'ganons_tower' && Math.hypot(px - 256, py - 150) < 90) {
-        openDialogSlug('ganon_tower_briefing');
-        return;
-      }
-      playTone(659, 783, 0.12, 'triangle', 0.25);
+      projectiles.push({
+        type: activeYItem === 'shadow_boomerang' ? 'boomerang' : (activeYItem === 'shadow_crossbow' ? 'bolt' : 'arrow'),
+        x: px, y: py, vx, vy, timer: activeYItem === 'shadow_boomerang' ? 50 : 55, returning: false, angle: 0
+      });
+      playTone(380, 260, 0.12, 'triangle', 0.24);
     }
 
-    // Input wiring
+    function doInteract() {
+      if (activeDialogNodes) { advanceDialog(); return; }
+      for (const trg of triggersList) {
+        if (!trg.enabled || trg.hookType !== 'ON_INTERACT' || trg.levelSlug !== currentLevelSlug || !trg.bounds) continue;
+        const b = trg.bounds;
+        if (px >= b.x - 16 && px <= b.x + b.width + 16 && py >= b.y - 16 && py <= b.y + b.height + 16) {
+          if (trg.actionType === 'OPEN_DIALOG') { openDialogSlug(trg.targetSlug); return; }
+          if (trg.actionType === 'TRIGGER_VFX') { triggerVfxPreset(trg.targetSlug); return; }
+          if (trg.actionType === 'CLEAR_VFX') { triggerVfxPreset('vfx_clear'); return; }
+        }
+      }
+      if (currentLevelSlug === 'ganons_tower' && Math.hypot(px - 256, py - 150) < 96) {
+        openDialogSlug('dlg_ganon_throne_hub');
+        return;
+      }
+      for (const p of props) {
+        if (!p.destroyed && Math.hypot(p.x - px, p.y - py) < 32) {
+          if (p.type === 'chest' && !p.opened) { openChest(p); return; }
+          if (p.type === 'pedestal' && p.itemId) { activeYItem = p.itemId; playTone(659, 880, 0.14, 'triangle', 0.25); return; }
+        }
+      }
+      playTone(659, 783, 0.12, 'triangle', 0.22);
+    }
+
+    // ---- Overlays: Inventory Subscreen & X Spatial Map ----
+    function renderSubScreen() {
+      const counters = document.getElementById('subscreen-counters');
+      const body = document.getElementById('subscreen-body');
+      const tabY = document.getElementById('tab-subscreen-yitems');
+      const tabG = document.getElementById('tab-subscreen-gear');
+      if (tabY && tabG) {
+        tabY.style.background = subScreenTab === 'yItems' ? '#DE2626' : '#18181b';
+        tabY.style.color = subScreenTab === 'yItems' ? '#fff' : '#a1a1aa';
+        tabG.style.background = subScreenTab === 'gear' ? '#DE2626' : '#18181b';
+        tabG.style.color = subScreenTab === 'gear' ? '#fff' : '#a1a1aa';
+      }
+      if (counters) counters.innerHTML = `<span>💎 ${rupees}</span><span>💣 ${bombs}</span><span>🏹 ${arrows}</span><span>🔑 ${smallKeys}</span>`;
+      if (!body) return;
+      if (subScreenTab === 'yItems') {
+        body.innerHTML = yItemsCatalog.map(it => {
+          const sel = it.id === activeYItem;
+          return `<button data-yitem="${it.id}" style="text-align:left;background:${sel ? '#18181b' : '#09090b'};border:2px solid ${sel ? '#DE2626' : '#27272a'};border-radius:6px;padding:7px 10px;color:#fff;cursor:pointer;font-family:monospace;">
+            <div style="font-size:11px;font-weight:bold;">${it.icon} ${it.name} ${sel ? '[EQUIPPED]' : ''}</div>
+            <div style="font-size:9px;color:#a1a1aa;margin-top:2px;">${it.desc}</div>
+          </button>`;
+        }).join('');
+        body.querySelectorAll('button[data-yitem]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeYItem = btn.getAttribute('data-yitem') || 'shadow_boomerang';
+            playTone(659, 783, 0.1, 'triangle', 0.2);
+            renderSubScreen();
+          });
+        });
+      } else {
+        const sSpec = swordSpecs.find(s => s.tier === equippedSwordTier) || { name: 'Shadow Short Sword' };
+        const tSpec = tunicSpecs.find(t => t.tier === equippedTunicTier) || { name: 'Shadow Tunic' };
+        const shSpec = shieldSpecs.find(s => s.tier === equippedShieldTier) || { name: 'Shadow Shield' };
+        const gear = [
+          { icon: '🗡️', name: `${sSpec.name} (LV ${equippedSwordTier})`, status: 'EQUIPPED' },
+          { icon: '🧥', name: `${tSpec.name} (LV ${equippedTunicTier})`, status: 'EQUIPPED' },
+          { icon: '🛡️', name: `${shSpec.name} (LV ${equippedShieldTier})`, status: 'EQUIPPED' }
+        ];
+        body.innerHTML = gear.map(g => `<div style="background:#09090b;border:1px solid #27272a;border-radius:6px;padding:7px 10px;display:flex;justify-content:space-between;font-size:11px;"><span>${g.icon} ${g.name}</span><span style="color:#34d399;">${g.status}</span></div>`).join('');
+      }
+    }
+
+    function renderSpatialMap() {
+      const isOw = currentLevelSlug === 'overworld_grid';
+      const curPx = Math.round(px), curPy = Math.round(py);
+      const secCol = Math.max(0, Math.min(7, curPx >> 9)), secRow = Math.max(0, Math.min(7, curPy >> 9));
+      const activeSecId = isOw ? ((secRow << 3) | secCol) : 0x1B;
+      const activeQuad = ((curPy >= 256 ? 2 : 0) + (curPx >= 256 ? 1 : 0));
+
+      document.getElementById('spatial-map-footer-coords').textContent = `WORLD POS: (${curPx}, ${curPy}) · METATILE: (${curPx >> 4}, ${curPy >> 4})`;
+      const badgeEl = document.getElementById('spatial-map-badge');
+      const subEl = document.getElementById('spatial-map-subtitle');
+      const toggleDomainBtn = document.getElementById('btn-spatial-toggle-domain');
+      const toggleTiltBtn = document.getElementById('btn-spatial-toggle-tilt');
+      const statsEl = document.getElementById('spatial-map-stats');
+      const bodyEl = document.getElementById('spatial-map-body');
+
+      if (spatialMapViewMode === 'OVERWORLD') {
+        badgeEl.textContent = 'FIELD MAP (8x8)';
+        subEl.textContent = '4096x4096 PX · 64 SECTORS (0x00..0x3F)';
+        toggleDomainBtn.textContent = 'VIEW HOME CAVE (0x00)';
+        toggleTiltBtn.style.display = 'inline-block';
+        toggleTiltBtn.textContent = spatialMapPerspectiveTilt ? 'PERSPECTIVE: MODE 7' : 'PERSPECTIVE: 2D ORTHO';
+        const secHex = activeSecId.toString(16).toUpperCase().padStart(2, '0');
+        statsEl.innerHTML = `<span>SECTOR: <strong style="color:#34d399;">0x${secHex}</strong></span><span>MODE 7: <strong style="color:#fbbf24;">(${curPx >> 2}, ${curPy >> 2})</strong></span>`;
+        const tilt = spatialMapPerspectiveTilt ? 'transform: perspective(600px) rotateX(22deg) scale(0.95);' : '';
+        let html = `<div style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px;width:100%;max-width:420px;${tilt}">`;
+        for (let i = 0; i < 64; i++) {
+          const isHere = isOw && i === activeSecId;
+          const isHome = i === 0x1B;
+          const isCastle = i === 0x38;
+          const isVis = visitedSectors.has(i);
+          const hId = i.toString(16).toUpperCase().padStart(2, '0');
+          let st = 'background:rgba(9,9,11,0.7);border:1px solid #27272a;opacity:0.65;';
+          if (isHere) st = 'background:rgba(222,38,38,0.35);border:1px solid #DE2626;opacity:1;';
+          else if (isHome) st = 'background:rgba(120,53,15,0.45);border:1px solid #f59e0b;opacity:1;';
+          else if (isCastle) st = 'background:rgba(24,24,27,0.9);border:1px solid #DE2626;opacity:1;';
+          else if (isVis) st = 'background:rgba(6,78,59,0.35);border:1px solid #10b981;opacity:1;';
+          html += `<div style="height:38px;border-radius:4px;padding:3px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:8px;${st}">
+            <span style="color:#a1a1aa;font-size:7px;">${hId}</span>
+            <span>${isHere ? '●' : (isHome ? '⌂' : (isCastle ? '🏰' : ''))}</span>
+          </div>`;
+        }
+        html += '</div>';
+        bodyEl.innerHTML = html;
+      } else {
+        badgeEl.textContent = 'SUPERTILE MAP';
+        subEl.textContent = `SUPERTILE 0x00 · ${currentLevelSlug.toUpperCase()}`;
+        toggleDomainBtn.textContent = 'VIEW 8x8 OVERWORLD';
+        toggleTiltBtn.style.display = 'none';
+        const qLabels = ['NW (Q0)', 'NE (Q1)', 'SW (Q2)', 'SE (Q3)'];
+        statsEl.innerHTML = `<span>ROOM: <strong style="color:#fbbf24;">${currentLevelSlug.toUpperCase()}</strong></span><span>QUADRANT: <strong style="color:#fff;">${qLabels[activeQuad]}</strong></span>`;
+        let html = `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:220px;height:220px;padding:8px;background:#09090b;border:2px solid rgba(245,158,11,0.8);border-radius:8px;">`;
+        qLabels.forEach((ql, idx) => {
+          const act = !isOw && activeQuad === idx;
+          html += `<div style="border-radius:4px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:${act ? 'rgba(222,38,38,0.28)' : 'rgba(24,24,27,0.6)'};border:1px dashed ${act ? '#DE2626' : '#3f3f46'};">
+            <span style="font-size:9px;font-weight:bold;">${ql}</span>
+            <span style="font-size:11px;color:${act ? '#DE2626' : '#71717a'};">${act ? '▼ LINK' : '256px'}</span>
+            <span style="font-size:7px;color:#71717a;">16x16 TILES</span>
+          </div>`;
+        });
+        html += `</div><div style="margin-top:8px;font-size:9px;color:#fbbf24;">SOUTH EXIT (16,30) ➔ OVERWORLD SECTOR 0x1B</div>`;
+        bodyEl.innerHTML = html;
+      }
+    }
+
+    function clearActionBtnHighlights() {
+      ['btn-b', 'btn-y', 'btn-a', 'btn-x', 'btn-start', 'btn-select', 'row-start', 'row-select'].forEach(id => {
+        document.getElementById(id)?.classList.remove('active');
+      });
+    }
+    window.addEventListener('pointerup', clearActionBtnHighlights);
+    window.addEventListener('pointercancel', clearActionBtnHighlights);
+
+    function toggleSpatialMap(forceClose = false) {
+      clearActionBtnHighlights();
+      const overlay = document.getElementById('spatial-map-overlay');
+      const isVis = overlay.style.display === 'flex';
+      if (forceClose || isVis) {
+        overlay.style.display = 'none';
+      } else {
+        spatialMapViewMode = currentLevelSlug === 'overworld_grid' ? 'OVERWORLD' : 'UNDERWORLD';
+        renderSpatialMap();
+        overlay.style.display = 'flex';
+        playTone(523, 659, 0.1, 'triangle', 0.2);
+      }
+    }
+
+    function dismissIntroAndStart() {
+      const intro = document.getElementById('intro-screen');
+      if (!intro || intro.style.display === 'none') return;
+      initAudio();
+      intro.style.display = 'none';
+      switchLevel('shadow_cave', 256, 256);
+      openDialogSlug('dlg_cave_awakening');
+    }
+
+    // ---- Input Wiring (Keyboard + Mouse + Pointer/Touch Fixed) ----
+    const keys = {};
+    let joyVec = { x: 0, y: 0 };
+
+    function anyOverlayOpen() {
+      return document.getElementById('select-menu-overlay').style.display === 'flex'
+        || document.getElementById('subscreen-overlay').style.display === 'flex'
+        || document.getElementById('spatial-map-overlay').style.display === 'flex';
+    }
+
     window.addEventListener('keydown', e => {
       const k = e.key.toLowerCase();
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'tab'].includes(k)) e.preventDefault();
       keys[k] = true;
-      if (k === 'j' || k === 'z' || k === 'b') doSlash();
-      if (k === 'e' || k === ' ' || k === 'enter') doInteract();
+      initAudio();
+
+      const intro = document.getElementById('intro-screen');
+      if (intro && intro.style.display !== 'none') {
+        if (k === 'enter' || k === ' ') dismissIntroAndStart();
+        return;
+      }
+
       if (k === 'escape') {
         document.getElementById('select-menu-overlay').style.display = 'none';
         document.getElementById('subscreen-overlay').style.display = 'none';
+        toggleSpatialMap(true);
+        return;
       }
+      if (activeDialogNodes && ['1', '2', '3', '4'].includes(k)) {
+        advanceDialog(Number(k) - 1);
+        return;
+      }
+      if (k === '1' && isDebugMode) switchLevel('debug_chamber');
+      if (k === '2') switchLevel('shadow_cave', 256, 256);
+      if (k === '3') switchLevel('overworld_grid', 1792, 1808);
+      if (k === '4') switchLevel('ganons_tower', 256, 408);
+
+      if (k === 'w' || k === 'a' || k === 's' || k === 'd' || k.startsWith('arrow')) {
+        document.getElementById('joystick')?.classList.add('active');
+        document.getElementById('joystick-knob')?.classList.add('active');
+      }
+      if (k === 'q' || k === 'tab') {
+        const cur = yItemsCatalog.findIndex(i => i.id === activeYItem);
+        activeYItem = yItemsCatalog[(cur + 1) % yItemsCatalog.length].id;
+        playTone(659, 783, 0.08, 'triangle', 0.2);
+      }
+      if (k === 'j' || k === 'z' || k === 'b') { document.getElementById('btn-b')?.classList.add('active'); doSlash(); }
+      if (k === 'y' || k === 'i') { document.getElementById('btn-y')?.classList.add('active'); doYItem(); }
+      if (k === 'e' || k === ' ' || k === 'enter') { document.getElementById('btn-a')?.classList.add('active'); doInteract(); }
+      if (k === 'x' || k === 'k') { document.getElementById('btn-x')?.classList.add('active'); toggleSpatialMap(); }
     });
-    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+    window.addEventListener('keyup', e => {
+      const k = e.key.toLowerCase();
+      keys[k] = false;
+      if (!keys['w'] && !keys['a'] && !keys['s'] && !keys['d'] && !keys['arrowup'] && !keys['arrowdown'] && !keys['arrowleft'] && !keys['arrowright']) {
+        if (Math.hypot(joyVec.x, joyVec.y) < 0.1) {
+          document.getElementById('joystick')?.classList.remove('active');
+          document.getElementById('joystick-knob')?.classList.remove('active');
+        }
+      }
+      if (k === 'j' || k === 'z' || k === 'b') document.getElementById('btn-b')?.classList.remove('active');
+      if (k === 'y' || k === 'i') document.getElementById('btn-y')?.classList.remove('active');
+      if (k === 'e' || k === ' ' || k === 'enter') document.getElementById('btn-a')?.classList.remove('active');
+      if (k === 'x' || k === 'k') document.getElementById('btn-x')?.classList.remove('active');
+    });
+
+    window.addEventListener('blur', () => {
+      for (const k of Object.keys(keys)) keys[k] = false;
+      joyVec = { x: 0, y: 0 };
+      clearActionBtnHighlights();
+      document.getElementById('joystick')?.classList.remove('active');
+      document.getElementById('joystick-knob')?.classList.remove('active');
+      document.getElementById('joystick-knob').style.transform = 'translate(0px, 0px)';
+    });
 
     const joyEl = document.getElementById('joystick');
     const knobEl = document.getElementById('joystick-knob');
@@ -376,7 +1102,7 @@
     function updateJoy(cx, cy) {
       const r = joyEl.getBoundingClientRect();
       let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
-      const maxR = 40, dist = Math.hypot(dx, dy);
+      const maxR = 42, dist = Math.hypot(dx, dy);
       if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
       knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
       joyVec = dist < 6 ? { x: 0, y: 0 } : { x: dx / maxR, y: dy / maxR };
@@ -384,13 +1110,13 @@
     joyEl.addEventListener('pointerdown', e => {
       e.preventDefault(); initAudio(); joyPtr = e.pointerId;
       joyEl.classList.add('active'); knobEl.classList.add('active');
-      try { joyEl.setPointerCapture(e.pointerId); } catch (err) { console.warn('[Joystick] capture skipped:', err); }
+      try { joyEl.setPointerCapture(e.pointerId); } catch (_) {}
       updateJoy(e.clientX, e.clientY);
     });
     joyEl.addEventListener('pointermove', e => { if (joyPtr === e.pointerId) { e.preventDefault(); updateJoy(e.clientX, e.clientY); } });
     const resetJoy = e => {
       if (joyPtr === e.pointerId) {
-        try { joyEl.releasePointerCapture(e.pointerId); } catch (err) { console.warn('[Joystick] release skipped:', err); }
+        try { joyEl.releasePointerCapture(e.pointerId); } catch (_) {}
         joyPtr = null; joyVec = { x: 0, y: 0 };
         joyEl.classList.remove('active'); knobEl.classList.remove('active');
         knobEl.style.transform = 'translate(0px, 0px)';
@@ -399,90 +1125,391 @@
     joyEl.addEventListener('pointerup', resetJoy);
     joyEl.addEventListener('pointercancel', resetJoy);
 
-    document.getElementById('btn-b').addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); doSlash(); });
-    document.getElementById('btn-a').addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); doInteract(); });
-    document.getElementById('btn-select').addEventListener('pointerdown', e => {
-      e.preventDefault(); initAudio();
+    function wireActionBtn(id, handler) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('pointerdown', e => {
+        e.preventDefault(); e.stopPropagation(); initAudio();
+        el.classList.add('active');
+        handler();
+      });
+      el.addEventListener('pointerup', () => el.classList.remove('active'));
+      el.addEventListener('pointercancel', () => el.classList.remove('active'));
+      el.addEventListener('pointerleave', () => el.classList.remove('active'));
+    }
+    wireActionBtn('btn-b', doSlash);
+    wireActionBtn('btn-y', doYItem);
+    wireActionBtn('btn-a', doInteract);
+    wireActionBtn('btn-x', () => toggleSpatialMap());
+
+    let lastSelectToggleAt = 0;
+    const toggleSelectMenu = () => {
+      const now = Date.now();
+      if (now - lastSelectToggleAt < 350) return;
+      lastSelectToggleAt = now;
+      clearActionBtnHighlights();
       const o = document.getElementById('select-menu-overlay');
       o.style.display = o.style.display === 'flex' ? 'none' : 'flex';
-    });
-    document.getElementById('btn-start').addEventListener('pointerdown', e => {
-      e.preventDefault(); initAudio();
+    };
+    const toggleSubscreen = () => {
+      clearActionBtnHighlights();
       const o = document.getElementById('subscreen-overlay');
-      const body = document.getElementById('subscreen-body');
-      const gear = [
-        { name: 'Shadow Short Sword', status: 'EQUIPPED' },
-        { name: 'Shadow Tunic', status: 'EQUIPPED' },
-        { name: 'Shadow Shield', status: 'EQUIPPED' },
-        { name: 'Shadow Boomerang', status: 'LOCKED' },
-        { name: 'Dark Bow & Arrows', status: 'LOCKED' }
-      ];
-      body.innerHTML = gear.map(g => `<div style="background:#09090b;border:1px solid #27272a;border-radius:6px;padding:7px 10px;display:flex;justify-content:space-between;font-size:11px;"><span>${g.name}</span><span style="color:${g.status === 'EQUIPPED' ? '#34d399' : '#71717a'};">${g.status}</span></div>`).join('');
-      o.style.display = o.style.display === 'flex' ? 'none' : 'flex';
-    });
+      if (o.style.display === 'flex') { o.style.display = 'none'; return; }
+      renderSubScreen();
+      o.style.display = 'flex';
+    };
+    document.getElementById('row-select').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); initAudio(); toggleSelectMenu(); });
+    document.getElementById('row-start').addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); toggleSubscreen(); });
+
+    document.getElementById('intro-screen').addEventListener('click', dismissIntroAndStart);
+    document.getElementById('btn-start-game').addEventListener('click', e => { e.stopPropagation(); dismissIntroAndStart(); });
+    document.getElementById('dialog-box').addEventListener('click', () => advanceDialog());
+
     document.getElementById('btn-close-select').addEventListener('click', () => { document.getElementById('select-menu-overlay').style.display = 'none'; });
     document.getElementById('btn-resume-game').addEventListener('click', () => { document.getElementById('select-menu-overlay').style.display = 'none'; });
     document.getElementById('btn-close-subscreen').addEventListener('click', () => { document.getElementById('subscreen-overlay').style.display = 'none'; });
     document.getElementById('btn-close-subscreen-bottom').addEventListener('click', () => { document.getElementById('subscreen-overlay').style.display = 'none'; });
+    document.getElementById('tab-subscreen-yitems').addEventListener('click', () => { subScreenTab = 'yItems'; renderSubScreen(); });
+    document.getElementById('tab-subscreen-gear').addEventListener('click', () => { subScreenTab = 'gear'; renderSubScreen(); });
+
+    document.getElementById('btn-spatial-close-top').addEventListener('click', () => toggleSpatialMap(true));
+    document.getElementById('btn-spatial-close-bottom').addEventListener('click', () => toggleSpatialMap(true));
+    document.getElementById('btn-spatial-toggle-domain').addEventListener('click', () => {
+      spatialMapViewMode = spatialMapViewMode === 'OVERWORLD' ? 'UNDERWORLD' : 'OVERWORLD';
+      renderSpatialMap();
+    });
+    document.getElementById('btn-spatial-toggle-tilt').addEventListener('click', () => {
+      spatialMapPerspectiveTilt = !spatialMapPerspectiveTilt;
+      renderSpatialMap();
+    });
+    document.getElementById('btn-spatial-warp-home').addEventListener('click', () => {
+      switchLevel('shadow_cave', 256, 256);
+      toggleSpatialMap(true);
+    });
+
+    const setStatusMsg = (msg) => {
+      const el = document.getElementById('debug-status-msg');
+      if (el) { el.textContent = msg; el.style.display = 'block'; }
+    };
     document.getElementById('btn-toggle-debug').addEventListener('click', () => {
       isDebugMode = !isDebugMode;
-      document.getElementById('btn-toggle-debug').textContent = isDebugMode ? 'DEBUG: ON' : 'DEBUG: OFF';
+      const btn = document.getElementById('btn-toggle-debug');
+      btn.textContent = isDebugMode ? 'DEBUG: ON' : 'DEBUG: OFF';
+      btn.style.background = isDebugMode ? '#d97706' : '#27272a';
       document.getElementById('debug-warp-panel').style.display = isDebugMode ? 'grid' : 'none';
       document.getElementById('debug-mode-badge').style.display = isDebugMode ? 'block' : 'none';
+      document.getElementById('controls-bar').style.display = isDebugMode ? 'flex' : 'none';
+      if (isDebugMode) {
+        switchLevel('debug_chamber');
+        setStatusMsg('DEBUG MODE ON · WARPED TO DEBUG CHAMBER');
+      } else {
+        switchLevel('shadow_cave', 256, 256);
+        setStatusMsg('DEBUG MODE OFF');
+      }
     });
     document.getElementById('btn-toggle-god').addEventListener('click', () => {
       isGodMode = !isGodMode;
       document.getElementById('btn-toggle-god').textContent = isGodMode ? 'GOD: ON' : 'GOD: OFF';
+      setStatusMsg(isGodMode ? 'GOD MODE ENABLED' : 'GOD MODE DISABLED');
     });
-    document.getElementById('btn-debug-heal').addEventListener('click', () => { playerHp = playerMaxHp; });
-    document.getElementById('btn-warp-cave').addEventListener('click', () => { if (isDebugMode) switchLevel('shadow_cave', 256, 256); });
-    document.getElementById('btn-warp-overworld').addEventListener('click', () => { if (isDebugMode) switchLevel('overworld_grid', 1792, 1808); });
-    document.getElementById('btn-warp-tower').addEventListener('click', () => { if (isDebugMode) switchLevel('ganons_tower', 256, 408); });
-    document.getElementById('btn-warp-debug').addEventListener('click', () => { if (isDebugMode) switchLevel('debug_chamber'); });
-    document.getElementById('btn-start-game').addEventListener('click', () => {
-      initAudio();
-      document.getElementById('intro-screen').style.display = 'none';
-      switchLevel('shadow_cave', 256, 256);
-      openDialogSlug('prologue_breach_summons');
+    document.getElementById('btn-debug-heal').addEventListener('click', () => {
+      playerHp = playerMaxHp;
+      setStatusMsg('HP RESTORED TO MAX');
     });
+    document.getElementById('btn-debug-refill').addEventListener('click', () => {
+      bombs = 20; arrows = 50; rupees = 999; smallKeys = 9;
+      setStatusMsg('AMMO & RUPEES REFILLED');
+    });
+    document.getElementById('btn-warp-cave').addEventListener('click', () => { if (isDebugMode) { switchLevel('shadow_cave', 256, 256); setStatusMsg('WARPED -> SHADOW CAVE'); } });
+    document.getElementById('btn-warp-overworld').addEventListener('click', () => { if (isDebugMode) { switchLevel('overworld_grid', 1792, 1808); setStatusMsg('WARPED -> OVERWORLD'); } });
+    document.getElementById('btn-warp-tower').addEventListener('click', () => { if (isDebugMode) { switchLevel('ganons_tower', 256, 408); setStatusMsg("WARPED -> GANON'S TOWER"); } });
+    document.getElementById('btn-warp-debug').addEventListener('click', () => { if (isDebugMode) { switchLevel('debug_chamber'); setStatusMsg('WARPED -> DEBUG CHAMBER'); } });
 
+    document.getElementById('btn-room-debug').addEventListener('click', () => { if (isDebugMode) switchLevel('debug_chamber'); });
+    document.getElementById('btn-room-sanctuary').addEventListener('click', () => switchLevel('shadow_cave', 256, 256));
+    document.getElementById('btn-room-cavern').addEventListener('click', () => switchLevel('overworld_grid', 1792, 1808));
+    document.getElementById('btn-room-courtyard').addEventListener('click', () => switchLevel('ganons_tower', 256, 408));
+
+    // ---- Simulation Update ----
     function update() {
       tickCount++;
       if (swordCooldown > 0) swordCooldown--;
+      if (yItemCooldown > 0) yItemCooldown--;
+      if (playerHurtTime > 0) playerHurtTime--;
       if (slashAnim && slashAnim.timer > 0) slashAnim.timer--;
-      if (activeDialogNodes) return;
+      if (flashOverlay.alpha > 0) flashOverlay.alpha = Math.max(0, flashOverlay.alpha - 0.025);
+      if (shakeTimer > 0) shakeTimer--;
+
+      // VFX Rain / Lightning / Shockwave step
+      if (activeVfx) {
+        const dt = 1 / 60;
+        const wx = Math.sin(activeVfx.windAngleRad || 0);
+        const wy = Math.cos(activeVfx.windAngleRad || 0);
+        for (const p of vfxParticles) {
+          if (!p.active) continue;
+          p.x += wx * p.speed * dt;
+          p.y += wy * p.speed * dt;
+          if (p.y > canvas.height + 16) { p.y = -12; p.x = Math.random() * canvas.width; }
+          if (p.x < -16) p.x += canvas.width + 16;
+          if (p.x > canvas.width + 16) p.x -= canvas.width + 16;
+        }
+        if (activeVfx.lightningEnabled) {
+          vfxLightningTimer -= dt;
+          if (vfxLightningTimer <= 0) {
+            vfxLightningTimer = 2.0 + Math.random() * 2.5;
+            triggerLightning();
+          }
+        }
+        if (vfxLightningBolt) {
+          vfxLightningBolt.timer--;
+          if (vfxLightningBolt.timer <= 0) vfxLightningBolt = null;
+        }
+        if (vfxShockwave) {
+          vfxShockwave.r += 5.5;
+          if (vfxShockwave.r >= vfxShockwave.maxR) vfxShockwave = null;
+        }
+      }
+
+      if (activeDialogNodes || anyOverlayOpen()) return;
 
       const speed = keys['shift'] ? 3.2 : 2.2;
       let dx = 0, dy = 0;
-      if (keys['w'] || keys['arrowup']) { dy -= speed; playerFacing = 'UP'; }
-      if (keys['s'] || keys['arrowdown']) { dy += speed; playerFacing = 'DOWN'; }
-      if (keys['a'] || keys['arrowleft']) { dx -= speed; playerFacing = 'LEFT'; }
-      if (keys['d'] || keys['arrowright']) { dx += speed; playerFacing = 'RIGHT'; }
-      if (Math.hypot(joyVec.x, joyVec.y) > 0.1) {
+      if (keys['w'] || keys['arrowup']) dy -= speed;
+      if (keys['s'] || keys['arrowdown']) dy += speed;
+      if (keys['a'] || keys['arrowleft']) dx -= speed;
+      if (keys['d'] || keys['arrowright']) dx += speed;
+      if (Math.hypot(joyVec.x, joyVec.y) > 0.12) {
         dx = joyVec.x * speed; dy = joyVec.y * speed;
-        playerFacing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'RIGHT' : 'LEFT') : (dy > 0 ? 'DOWN' : 'UP');
       }
-      px = Math.max(24, Math.min(mapWorldWidth - 24, px + dx));
-      py = Math.max(24, Math.min(mapWorldHeight - 24, py + dy));
+      if (Math.hypot(dx, dy) > 0.05) {
+        playerFacing = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'RIGHT' : 'LEFT') : (dy > 0 ? 'DOWN' : 'UP');
+        isMoving = true;
+      } else {
+        isMoving = false;
+      }
+      if (slashAnim && slashAnim.timer > 0) { dx = 0; dy = 0; }
+      dx += playerKnockback.vx; dy += playerKnockback.vy;
+      playerKnockback.vx *= 0.85; playerKnockback.vy *= 0.85;
 
-      // Threshold transitions (Home World <-> Shadow Cave <-> Ganon's Tower)
+      // Axis-separated BEJSON solid tile + prop collision
+      const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
+      let nx = px, ny = py;
+      for (let s = 0; s < steps; s++) {
+        const cx = Math.max(20, Math.min(mapWorldWidth - 20, nx + dx / steps));
+        let bx = isSolidAt(cx, ny);
+        if (!bx) for (const pr of props) { if (!pr.destroyed && Math.abs(cx - pr.x) < 14 && Math.abs(ny - pr.y) < 14) { bx = true; break; } }
+        if (!bx) nx = cx;
+
+        const cy = Math.max(20, Math.min(mapWorldHeight - 20, ny + dy / steps));
+        let by = isSolidAt(nx, cy);
+        if (!by) for (const pr of props) { if (!pr.destroyed && Math.abs(nx - pr.x) < 14 && Math.abs(cy - pr.y) < 14) { by = true; break; } }
+        if (!by) ny = cy;
+      }
+      px = nx; py = ny;
+
+      if (currentLevelSlug === 'overworld_grid') {
+        const sid = ((Math.min(7, py >> 9)) << 3) | Math.min(7, px >> 9);
+        visitedSectors.add(sid);
+      }
+
+      // Threshold Doorway Transitions
       if (currentLevelSlug === 'shadow_cave' && py >= 468 && Math.abs(px - 256) < 28) {
         switchLevel('overworld_grid', 1792, 1808);
       } else if (currentLevelSlug === 'ganons_tower' && py >= 468 && Math.abs(px - 256) < 32) {
         switchLevel('overworld_grid', 256, 3912);
-      } else if (currentLevelSlug === 'overworld_grid' && Math.abs(px - 1792) < 24 && Math.abs(py - 1784) < 16) {
+      } else if (currentLevelSlug === 'overworld_grid' && Math.abs(px - 1792) < 24 && Math.abs(py - 1784) < 18) {
         switchLevel('shadow_cave', 256, 432);
-      } else if (currentLevelSlug === 'overworld_grid' && Math.abs(px - 256) < 28 && Math.abs(py - 3792) < 18) {
+      } else if (currentLevelSlug === 'overworld_grid' && ((Math.abs(px - 256) < 28 && Math.abs(py - 3792) < 18) || (Math.abs(px - 2304) < 28 && Math.abs(py - 1792) < 22))) {
         switchLevel('ganons_tower', 256, 408);
+      }
+
+      // Projectiles step
+      projectiles = projectiles.filter(p => {
+        p.timer--;
+        if (p.type === 'boomerang') {
+          p.angle += 0.35;
+          if (!p.returning && (p.timer < 25 || isSolidAt(p.x + p.vx, p.y + p.vy, 4, 4, 4))) p.returning = true;
+          if (p.returning) {
+            const ang = Math.atan2(py - p.y, px - p.x);
+            p.x += Math.cos(ang) * 4.8;
+            p.y += Math.sin(ang) * 4.8;
+            if (Math.hypot(px - p.x, py - p.y) < 14) return false;
+          } else {
+            p.x += p.vx; p.y += p.vy;
+          }
+          props.forEach(pr => {
+            if (!pr.destroyed && pr.type !== 'chest' && pr.type !== 'pedestal' && Math.hypot(pr.x - p.x, pr.y - p.y) < 16) {
+              pr.destroyed = true; rupees += 5;
+            }
+          });
+        } else {
+          p.x += p.vx; p.y += p.vy;
+          if (isSolidAt(p.x, p.y, 3, 3, 3)) return false;
+          for (const e of enemies) {
+            if (e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) < 16) {
+              e.hp = Math.max(0, e.hp - (p.type === 'bolt' ? 35 : 20));
+              e.hurtTime = 12;
+              return false;
+            }
+          }
+        }
+        return p.timer > 0;
+      });
+
+      // Enemy AI State Machine (PATROL -> ALERT -> LOCK_ON -> CHARGE -> COOLDOWN)
+      enemies.forEach(e => {
+        if (e.hp <= 0) return;
+        e.x = Math.max(24, Math.min(mapWorldWidth - 24, e.x + e.knockback.vx));
+        e.y = Math.max(24, Math.min(mapWorldHeight - 24, e.y + e.knockback.vy));
+        e.knockback.vx *= 0.85; e.knockback.vy *= 0.85;
+        if (e.hurtTime > 0) { e.hurtTime--; e.aiState = 'COOLDOWN'; e.aiTimer = 24; return; }
+
+        const d = Math.hypot(px - e.x, py - e.y);
+        e.aiTimer = (e.aiTimer || 0) - 1;
+        if (e.aiState === 'PATROL') {
+          if (e.aiTimer <= 0) {
+            e.aiTimer = 45;
+            const ang = Math.random() * Math.PI * 2;
+            e.pvx = Math.cos(ang) * 0.5; e.pvy = Math.sin(ang) * 0.5;
+          }
+          const nxE = e.x + (e.pvx || 0), nyE = e.y + (e.pvy || 0);
+          if (!isSolidAt(nxE, nyE, 7, 4, 7)) { e.x = nxE; e.y = nyE; }
+          if (d < 160) { e.aiState = 'ALERT'; e.aiTimer = 20; }
+        } else if (e.aiState === 'ALERT') {
+          if (e.aiTimer <= 0) { e.aiState = 'LOCK_ON'; e.aiTimer = 24; e.targetX = px; e.targetY = py; }
+        } else if (e.aiState === 'LOCK_ON') {
+          if (e.aiTimer <= 0) {
+            e.aiState = 'CHARGE'; e.aiTimer = 30;
+            const cd = Math.max(1, Math.hypot(e.targetX - e.x, e.targetY - e.y));
+            const cs = e.type === 'guard' ? 2.4 : 1.7;
+            e.cvx = ((e.targetX - e.x) / cd) * cs;
+            e.cvy = ((e.targetY - e.y) / cd) * cs;
+          }
+        } else if (e.aiState === 'CHARGE') {
+          const nxC = e.x + (e.cvx || 0), nyC = e.y + (e.cvy || 0);
+          if (!isSolidAt(nxC, nyC, 7, 4, 7)) { e.x = nxC; e.y = nyC; }
+          if (Math.hypot(px - e.x, py - e.y) < 16 && playerHurtTime <= 0) {
+            if (!isGodMode) playerHp = Math.max(0, playerHp - (e.attack || 10));
+            playerHurtTime = 24;
+            flashOverlay = { alpha: 0.45, color: '#DE2626' };
+            e.aiState = 'COOLDOWN'; e.aiTimer = 36;
+          } else if (e.aiTimer <= 0) {
+            e.aiState = 'COOLDOWN'; e.aiTimer = 36;
+          }
+        } else if (e.aiState === 'COOLDOWN') {
+          if (e.aiTimer <= 0) e.aiState = d < 140 ? 'ALERT' : 'PATROL';
+        }
+      });
+    }
+
+    // ---- Rendering Pipeline (BEJSON Terrain Matrices + SVG Sprites + Lighting + VFX + HUD) ----
+    function renderTerrainTile(c, r, tx, ty, tile) {
+      const g = tile.ground;
+      const alt = (r + c) % 2 === 0;
+      if (currentLevelSlug === 'debug_chamber') {
+        if (isDebugPillarTile(c, r)) {
+          ctx.fillStyle = '#52525b'; ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
+          ctx.fillStyle = '#DE2626'; ctx.fillRect(tx + 2, ty + 2, tileUnitPx - 4, 2);
+          ctx.strokeStyle = '#09090b'; ctx.lineWidth = 1; ctx.strokeRect(tx + 0.5, ty + 0.5, tileUnitPx - 1, tileUnitPx - 1);
+          return;
+        }
+        const isHall = (c >= 30 && c <= 33) || (r >= 30 && r <= 33);
+        if (isHall) ctx.fillStyle = alt ? '#52525b' : '#3f3f46';
+        else if (c < 30 && r < 30) ctx.fillStyle = alt ? '#2e7d32' : '#256628';
+        else if (c > 33 && r < 30) ctx.fillStyle = alt ? '#26262a' : '#1e1e22';
+        else if (c < 30 && r > 33) ctx.fillStyle = alt ? '#3f3f46' : '#27272a';
+        else ctx.fillStyle = alt ? '#b45309' : '#92400e';
+        ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
+        return;
+      }
+
+      if (currentLevelSlug === 'shadow_cave' || currentLevelSlug === 'ganons_tower') {
+        if (g === 0) {
+          ctx.fillStyle = '#000000'; ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
+        } else if (g === 2) {
+          ctx.fillStyle = '#050507'; ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
+          ctx.fillStyle = '#141418'; ctx.fillRect(tx + 1, ty + 1, tileUnitPx - 2, 11);
+          ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(tx + 1, ty + 1, tileUnitPx - 2, 1.5);
+          if ((c + r * 3) % 5 === 0) { ctx.fillStyle = 'rgba(222,38,38,0.6)'; ctx.fillRect(tx + 4, ty + 5, 6, 1.5); }
+        } else if (g === 3) {
+          ctx.fillStyle = alt ? '#15151a' : '#111116'; ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
+          ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 0.75; ctx.strokeRect(tx + 0.5, ty + 0.5, tileUnitPx - 1, tileUnitPx - 1);
+        } else if (g === 4) {
+          ctx.fillStyle = '#991b1b'; ctx.fillRect(tx + 1, ty, tileUnitPx - 2, tileUnitPx);
+          ctx.fillStyle = '#DE2626'; ctx.fillRect(tx + 3, ty, tileUnitPx - 6, tileUnitPx);
+        } else if (g === 5) {
+          ctx.fillStyle = '#0a0a0e'; ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
+          ctx.fillStyle = 'rgba(222,38,38,0.7)'; ctx.fillRect(tx + 4, ty + 4, 8, 8);
+        } else if (g === 6) {
+          ctx.fillStyle = '#09090b'; ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
+          ctx.fillStyle = '#DE2626'; ctx.fillRect(tx + 5, ty + 5, 6, 6);
+        } else {
+          ctx.fillStyle = alt ? '#0d0d11' : '#09090d'; ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
+          ctx.strokeStyle = '#18181f'; ctx.lineWidth = 0.75; ctx.strokeRect(tx + 0.5, ty + 0.5, tileUnitPx - 1, tileUnitPx - 1);
+        }
+        return;
+      }
+
+      // Corrupted Hyrule Overworld (g=1..27 + decor)
+      if (g === 1 || g === 25) ctx.fillStyle = alt ? '#2b2830' : '#232028';
+      else if (g === 2) ctx.fillStyle = alt ? '#2c201c' : '#241a17';
+      else if (g === 3) ctx.fillStyle = tile.biomeSlug === 'weeping_marsh' ? '#1c1522' : '#240d14';
+      else if (g === 4 || g === 18) ctx.fillStyle = tile.biomeSlug === 'weeping_marsh' ? '#120c18' : '#18070d';
+      else if (g === 5 || g === 20 || g === 24) ctx.fillStyle = '#2d2a33';
+      else if (g === 6) ctx.fillStyle = '#2a1c16';
+      else if (g === 7) ctx.fillStyle = '#7f1d1d';
+      else if (g === 9 || g === 21 || g === 22) ctx.fillStyle = '#15121a';
+      else if (g === 12 || g === 26 || g === 27) ctx.fillStyle = alt ? '#1d1820' : '#17131a';
+      else ctx.fillStyle = alt ? '#16121b' : '#120f17';
+      ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
+
+      if (g === 5 || g === 20 || g === 24) {
+        ctx.fillStyle = '#403c48'; ctx.fillRect(tx + 1, ty + 1, tileUnitPx - 2, 3);
+        ctx.strokeStyle = '#09090b'; ctx.lineWidth = 0.8; ctx.strokeRect(tx + 0.5, ty + 0.5, tileUnitPx - 1, tileUnitPx - 1);
+      } else if (g === 17 || g === 22) {
+        ctx.fillStyle = '#332c3a'; ctx.fillRect(tx + 1, ty + 2, 14, 12);
+        if (g === 22) { ctx.fillStyle = '#DE2626'; ctx.fillRect(tx, ty, tileUnitPx, 2); }
+      } else if (g === 3 || g === 4 || g === 18) {
+        const glint = (Math.floor(tickCount / 20) + c + r) % 4;
+        ctx.fillStyle = 'rgba(222,38,38,0.45)'; ctx.fillRect(tx + 2 + glint * 2, ty + 6, 4, 1);
+      }
+
+      // Decor overlays
+      const dec = tile.decor;
+      if (dec === 16 || dec === 39) {
+        ctx.fillStyle = '#231618'; ctx.fillRect(tx + 6, ty + 11, 4, 5);
+        ctx.fillStyle = dec === 39 ? '#451218' : '#14101a'; ctx.fillRect(tx + 2, ty + 5, 12, 7);
+        ctx.fillStyle = dec === 39 ? '#DE2626' : '#381e2c'; ctx.fillRect(tx + 5, ty + 2, 6, 4);
+      } else if (dec === 15 || dec === 32 || dec === 37) {
+        ctx.fillStyle = '#291a26'; ctx.fillRect(tx + 2, ty + 4, 12, 9);
+      } else if (dec === 8 || dec === 33) {
+        ctx.fillStyle = '#18181b'; ctx.fillRect(tx + 6, ty + 6, 4, 8);
+        ctx.fillStyle = '#DE2626'; ctx.fillRect(tx + 5, ty + 3, 6, 4);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(tx + 7, ty + 4, 2, 2);
+      } else if (dec === 28 || dec === 29 || dec === 34) {
+        ctx.fillStyle = '#322f3a'; ctx.fillRect(tx + 4, ty + 3, 8, 12);
+        if (dec === 34) { ctx.fillStyle = '#DE2626'; ctx.fillRect(tx + 7, ty + 4, 2, 6); }
+      } else if (dec === 35) {
+        ctx.fillStyle = '#3d2219'; ctx.fillRect(tx, ty + 6, tileUnitPx, 2); ctx.fillRect(tx, ty + 11, tileUnitPx, 2);
       }
     }
 
     function render() {
       ctx.fillStyle = '#050204';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
+
       const vw = canvas.width / zoomScale, vh = canvas.height / zoomScale;
-      const camX = Math.max(0, Math.min(Math.max(0, mapWorldWidth - vw), px - vw / 2));
-      const camY = Math.max(0, Math.min(Math.max(0, mapWorldHeight - vh), py - vh / 2));
+      const sxOff = shakeTimer > 0 ? (Math.random() - 0.5) * shakeIntensity : 0;
+      const syOff = shakeTimer > 0 ? (Math.random() - 0.5) * shakeIntensity : 0;
+
+      // Clamp camera cleanly per domain
+      let minCX = 0, minCY = 0, maxCX = Math.max(0, mapWorldWidth - vw), maxCY = Math.max(0, mapWorldHeight - vh);
+      if (currentLevelSlug === 'overworld_grid') {
+        const secX = Math.floor(px / 512) * 512, secY = Math.floor(py / 512) * 512;
+        minCX = secX; minCY = secY; maxCX = secX + 512 - vw; maxCY = secY + 512 - vh;
+      }
+      const camX = Math.max(minCX, Math.min(maxCX, px - vw / 2)) + sxOff;
+      const camY = Math.max(minCY, Math.min(maxCY, py - vh / 2)) + syOff;
 
       ctx.save();
       ctx.scale(zoomScale, zoomScale);
@@ -495,81 +1522,273 @@
 
       for (let r = minR; r <= maxR; r++) {
         for (let c = minC; c <= maxC; c++) {
-          const tx = c * tileUnitPx, ty = r * tileUnitPx;
-          const isBound = r === 0 || r === tilesH - 1 || c === 0 || c === tilesW - 1;
-          const isExit = (currentLevelSlug === 'shadow_cave' || currentLevelSlug === 'ganons_tower') && r === tilesH - 1 && c >= 15 && c <= 17;
-          if (isBound && !isExit) {
-            ctx.fillStyle = '#180c12'; ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
-            ctx.fillStyle = '#2b121b'; ctx.fillRect(tx + 2, ty + 2, tileUnitPx - 4, 12);
-          } else if (currentLevelSlug === 'ganons_tower') {
-            const carpet = c >= 14 && c <= 17 && r >= 6;
-            ctx.fillStyle = carpet ? '#7f1d1d' : ((r + c) % 2 === 0 ? '#1a1522' : '#14101b');
-            ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
-          } else if (currentLevelSlug === 'shadow_cave') {
-            const path = c >= 15 && c <= 17 && r >= 14;
-            ctx.fillStyle = path ? '#7f1d1d' : ((r + c) % 2 === 0 ? '#26262a' : '#1e1e22');
-            ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
-          } else {
-            ctx.fillStyle = (r + c) % 2 === 0 ? '#181421' : '#13101a';
-            ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
-          }
+          renderTerrainTile(c, r, c * tileUnitPx, r * tileUnitPx, getTileAt(currentLevelSlug, c, r));
         }
       }
 
-      if (currentLevelSlug === 'ganons_tower') {
-        ctx.fillStyle = '#180c12'; ctx.fillRect(208, 88, 96, 44);
-        ctx.strokeStyle = '#DE2626'; ctx.lineWidth = 2; ctx.strokeRect(208, 88, 96, 44);
-        ctx.fillStyle = '#DE2626'; ctx.font = 'bold 8px monospace'; ctx.fillText("GANON'S TOWER", 222, 108);
-        [136, 192, 320, 376].forEach(pedX => {
-          ctx.fillStyle = '#18181b'; ctx.fillRect(pedX - 10, 232, 20, 18);
-          ctx.strokeStyle = '#52525b'; ctx.strokeRect(pedX - 10, 232, 20, 18);
-        });
-        ctx.fillStyle = '#991b1b'; ctx.fillRect(236, 130, 40, 28);
-        ctx.fillStyle = '#1e1b4b'; ctx.beginPath(); ctx.arc(256, 126, 11, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(249, 123, 4, 3); ctx.fillRect(259, 123, 4, 3);
+      // Level-specific Architectural Decals & Floor FX
+      const levelObjs = worldObjectsByLevel.get(currentLevelSlug) || [];
+      if (currentLevelSlug === 'shadow_cave') {
+        const pentImg = getSprite('svg_ritual_pentagram');
+        if (pentImg) { ctx.save(); ctx.globalAlpha = 0.72; ctx.drawImage(pentImg, 256 - 64, 256 - 64, 128, 128); ctx.restore(); }
+        ctx.strokeStyle = 'rgba(222,38,38,0.65)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(256, 256, 62, 0, Math.PI * 2); ctx.stroke();
+      } else if (currentLevelSlug === 'ganons_tower') {
+        const nexusX = 256, nexusY = 280;
+        const pulse = 0.5 + 0.5 * Math.sin(tickCount * 0.06);
+        const grad = ctx.createRadialGradient(nexusX, nexusY, 4, nexusX, nexusY, 44);
+        grad.addColorStop(0, `rgba(255,255,255,${(0.3 + pulse * 0.25).toFixed(2)})`);
+        grad.addColorStop(0.5, `rgba(222,38,38,${(0.45 + pulse * 0.25).toFixed(2)})`);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(nexusX, nexusY, 44, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#DE2626'; ctx.beginPath(); ctx.arc(nexusX, nexusY, 32, 0, Math.PI * 2); ctx.stroke();
+        const gImg = getSprite('ganon_sheet');
+        if (gImg) {
+          const meta = spriteMeta.get('ganon_sheet') || { frameWidth: 48, frameHeight: 48, totalFrames: 8 };
+          const fIdx = Math.floor(tickCount / 12) % Math.max(1, meta.totalFrames);
+          ctx.drawImage(gImg, fIdx * meta.frameWidth, 0, meta.frameWidth, meta.frameHeight, 256 - 24, 112 - 28, 48, 48);
+        } else {
+          ctx.fillStyle = '#991b1b'; ctx.fillRect(236, 102, 40, 30);
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(249, 98, 4, 3); ctx.fillRect(259, 98, 4, 3);
+        }
+      } else if (currentLevelSlug === 'overworld_grid') {
+        const caveSvg = getSprite('svg_ow_cave_arch');
+        if (caveSvg) ctx.drawImage(caveSvg, 112 * 16 + 8 - 36, 112 * 16 + 8 - 38, 72, 52);
+        const towerSvg = getSprite('svg_ganons_tower_gate');
+        if (towerSvg) ctx.drawImage(towerSvg, 144 * 16 + 8 - 56, 111 * 16 + 8 - 76, 112, 96);
+      } else if (currentLevelSlug === 'debug_chamber') {
+        // Render STORM LAB & DIALOG FX LAB pads
+        for (const trg of triggersList) {
+          if (trg.levelSlug !== 'debug_chamber' || !trg.bounds) continue;
+          if (trg.slug !== 'trg_debug_storm_lab' && trg.slug !== 'trg_debug_dialog_vfx') continue;
+          const b = trg.bounds;
+          ctx.fillStyle = trg.slug === 'trg_debug_storm_lab' ? 'rgba(56,189,248,0.22)' : 'rgba(222,38,38,0.22)';
+          ctx.fillRect(b.x, b.y, b.width, b.height);
+          ctx.strokeStyle = trg.slug === 'trg_debug_storm_lab' ? '#38bdf8' : '#DE2626';
+          ctx.lineWidth = 1.5; ctx.strokeRect(b.x, b.y, b.width, b.height);
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center';
+          ctx.fillText(trg.slug === 'trg_debug_storm_lab' ? 'STORM LAB' : 'FX DIALOG', b.x + b.width / 2, b.y + b.height / 2 + 2);
+          ctx.textAlign = 'left';
+        }
       }
 
+      // Draw World Objects (SVG lair props + lights)
+      const litLights = [];
+      for (const obj of levelObjs) {
+        if (obj.slug === 'svg_ow_cave_arch' || obj.slug === 'svg_ganons_tower_gate') continue;
+        const ox = (obj.slug === 'svg_ganon_throne' ? 256 : obj.tileX * tileUnitPx + 8);
+        const oy = obj.tileY * tileUnitPx + 8;
+        if (ox < camX - 64 || ox > camX + vw + 64 || oy < camY - 64 || oy > camY + vh + 64) continue;
+        const img = getSprite(obj.slug);
+        if (img) ctx.drawImage(img, Math.round(ox - (img.naturalWidth || 32) / 2), Math.round(oy - (img.naturalHeight || 32) + 10));
+        if (obj.category === 'LIGHT_SOURCE') {
+          litLights.push({ x: ox, y: oy - 8, radius: 68 });
+          ctx.fillStyle = '#DE2626'; ctx.fillRect(ox - 2, oy - 16, 4, 4);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(ox - 1, oy - 15, 2, 2);
+        }
+      }
+
+      // Interactive Props (chests, pedestals, pots, bushes)
       props.forEach(p => {
         if (p.destroyed) return;
-        ctx.fillStyle = p.type === 'pot' ? '#b45309' : '#14532d';
-        ctx.fillRect(p.x - 8, p.y - 8, 16, 16);
+        if (p.type === 'chest') {
+          ctx.fillStyle = p.opened ? '#27272a' : '#78350f'; ctx.fillRect(p.x - 11, p.y - 8, 22, 16);
+          ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.5; ctx.strokeRect(p.x - 11, p.y - 8, 22, 16);
+          ctx.fillStyle = p.opened ? '#a1a1aa' : '#DE2626'; ctx.fillRect(p.x - 2, p.y - 1, 4, 4);
+        } else if (p.type === 'pedestal') {
+          ctx.fillStyle = '#451a03'; ctx.fillRect(p.x - 13, p.y - 2, 26, 10);
+          ctx.fillStyle = '#f59e0b'; ctx.fillRect(p.x - 11, p.y - 10, 22, 8);
+          ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(p.icon || '🪃', p.x, p.y - 14);
+          ctx.textAlign = 'left';
+        } else if (p.type === 'pot') {
+          ctx.fillStyle = '#b45309'; ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef3c7'; ctx.fillRect(p.x - 4, p.y - 5, 4, 2);
+        } else {
+          ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(p.x - 2, p.y - 2, 5, 0, Math.PI * 2); ctx.fill();
+        }
       });
 
+      // Enemies & AI State Badges
       enemies.forEach(e => {
         if (e.hp <= 0) return;
-        ctx.fillStyle = e.hurtTime > 0 ? '#FFFFFF' : (e.type === 'guard' ? '#2563eb' : '#16a34a');
-        ctx.fillRect(e.x - 10, e.y - 10, 20, 20);
-        if (e.hurtTime > 0) e.hurtTime--;
+        const sheet = getSprite(e.type === 'slime' ? 'slime_sheet' : 'guard_sheet');
+        if (sheet) {
+          const meta = spriteMeta.get(e.type === 'slime' ? 'slime_sheet' : 'guard_sheet') || { frameWidth: 32, frameHeight: 32, totalFrames: 4 };
+          const fIdx = Math.floor(tickCount / 10) % Math.max(1, meta.totalFrames);
+          ctx.drawImage(sheet, fIdx * meta.frameWidth, 0, meta.frameWidth, meta.frameHeight, Math.round(e.x - 16), Math.round(e.y - 18), 32, 32);
+        } else {
+          ctx.fillStyle = e.hurtTime > 0 ? '#FFFFFF' : (e.type === 'guard' ? '#2563eb' : '#16a34a');
+          ctx.fillRect(e.x - 10, e.y - 10, 20, 20);
+        }
+        ctx.fillStyle = '#18181b'; ctx.fillRect(e.x - 12, e.y - 20, 24, 3);
+        ctx.fillStyle = '#DE2626'; ctx.fillRect(e.x - 12, e.y - 20, (e.hp / e.maxHp) * 24, 3);
+        if (e.aiState === 'ALERT' || e.aiState === 'LOCK_ON') {
+          ctx.fillStyle = e.aiState === 'LOCK_ON' ? '#DE2626' : '#f59e0b';
+          ctx.beginPath(); ctx.arc(e.x, e.y - 27, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+          ctx.fillText('!', e.x, e.y - 24);
+          ctx.textAlign = 'left';
+          if (e.aiState === 'LOCK_ON' && e.targetX !== undefined) {
+            ctx.strokeStyle = '#DE2626'; ctx.beginPath(); ctx.arc(e.targetX, e.targetY, 6, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
       });
 
-      // Shadow Link
-      ctx.fillStyle = '#1e1e2d'; ctx.fillRect(px - 9, py - 10, 18, 20);
-      ctx.fillStyle = '#DE2626'; ctx.fillRect(px - 9, py + 1, 18, 3);
-      ctx.fillStyle = '#12121a'; ctx.fillRect(px - 7, py - 14, 14, 8);
-      ctx.fillStyle = '#f87171';
-      if (playerFacing === 'DOWN') { ctx.fillRect(px - 5, py - 7, 3, 3); ctx.fillRect(px + 2, py - 7, 3, 3); }
-      else if (playerFacing === 'LEFT') ctx.fillRect(px - 6, py - 7, 3, 3);
-      else if (playerFacing === 'RIGHT') ctx.fillRect(px + 3, py - 7, 3, 3);
+      // Projectiles
+      projectiles.forEach(p => {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        if (p.type === 'boomerang') {
+          ctx.rotate(p.angle);
+          ctx.font = '14px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🪃', 0, 0);
+        } else {
+          ctx.fillStyle = p.type === 'bolt' ? '#DE2626' : '#38bdf8';
+          ctx.fillRect(-4, -2, 8, 4);
+        }
+        ctx.restore();
+      });
+
+      // Shadow Link Player Sprite (BEJSON shadow_link_sheet + procedural fallback)
+      const linkSheet = getSprite('shadow_link_sheet');
+      if (linkSheet) {
+        const meta = spriteMeta.get('shadow_link_sheet') || { frameWidth: 32, frameHeight: 32 };
+        const dirBase = playerFacing === 'DOWN' ? 0 : (playerFacing === 'UP' ? 4 : (playerFacing === 'LEFT' ? 8 : 12));
+        const walkOff = isMoving ? (Math.floor(tickCount / 8) % 4) : 0;
+        ctx.save();
+        if (playerHurtTime > 0 && Math.floor(playerHurtTime / 3) % 2 === 0) ctx.globalAlpha = 0.5;
+        ctx.drawImage(linkSheet, (dirBase + walkOff) * meta.frameWidth, 0, meta.frameWidth, meta.frameHeight, Math.round(px - 16), Math.round(py - 18), 32, 32);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#1e1e2d'; ctx.fillRect(px - 9, py - 10, 18, 20);
+        ctx.fillStyle = '#DE2626'; ctx.fillRect(px - 9, py + 1, 18, 3);
+        ctx.fillStyle = '#f87171';
+        if (playerFacing === 'DOWN') { ctx.fillRect(px - 5, py - 7, 3, 3); ctx.fillRect(px + 2, py - 7, 3, 3); }
+        else if (playerFacing === 'LEFT') ctx.fillRect(px - 6, py - 7, 3, 3);
+        else if (playerFacing === 'RIGHT') ctx.fillRect(px + 3, py - 7, 3, 3);
+      }
 
       if (slashAnim && slashAnim.timer > 0) {
-        const ang = playerFacing === 'UP' ? -Math.PI / 2 : (playerFacing === 'LEFT' ? Math.PI : (playerFacing === 'RIGHT' ? 0 : Math.PI / 2));
-        ctx.strokeStyle = '#DE2626'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(ang) * 34, py + Math.sin(ang) * 34); ctx.stroke();
+        const progress = 1 - slashAnim.timer / (slashAnim.maxTimer || 16);
+        const base = playerFacing === 'UP' ? -Math.PI / 2 : (playerFacing === 'LEFT' ? Math.PI : (playerFacing === 'RIGHT' ? 0 : Math.PI / 2));
+        const ang = base + (progress - 0.5) * Math.PI * 1.1;
+        ctx.fillStyle = 'rgba(222,38,38,0.35)';
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.arc(px, py, 36, base - Math.PI * 0.55, ang); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(ang) * 36, py + Math.sin(ang) * 36); ctx.stroke();
       }
+
       ctx.restore();
 
+      // Dynamic Gothic Darkness Veil (Shadow Cave / Ganon's Tower)
+      if (currentLevelSlug === 'shadow_cave' || currentLevelSlug === 'ganons_tower') {
+        const alpha = currentLevelSlug === 'shadow_cave' ? 0.42 : 0.34;
+        ctx.fillStyle = `rgba(3, 1, 5, ${alpha})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const pSx = (px - camX) * zoomScale, pSy = (py - camY) * zoomScale;
+        const g = ctx.createRadialGradient(pSx, pSy, 6, pSx, pSy, 90);
+        g.addColorStop(0, 'rgba(222, 38, 38, 0.25)');
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(pSx, pSy, 90, 0, Math.PI * 2); ctx.fill();
+        litLights.forEach(l => {
+          const lx = (l.x - camX) * zoomScale, ly = (l.y - camY) * zoomScale;
+          const lg = ctx.createRadialGradient(lx, ly, 4, lx, ly, l.radius);
+          lg.addColorStop(0, 'rgba(222, 38, 38, 0.22)');
+          lg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly, l.radius, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      // Active BEJSON VFX Layer (Rain / Storm / Lightning / Shockwave / Tint)
+      if (activeVfx) {
+        if (activeVfx.tintAlpha > 0) {
+          ctx.save();
+          ctx.globalAlpha = activeVfx.tintAlpha;
+          ctx.fillStyle = activeVfx.primaryColor || '#020617';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.restore();
+        }
+        const wx = Math.sin(activeVfx.windAngleRad || 0);
+        const wy = Math.cos(activeVfx.windAngleRad || 0);
+        ctx.strokeStyle = activeVfx.secondaryColor || '#93c5fd';
+        ctx.lineWidth = 1.2;
+        for (const p of vfxParticles) {
+          if (!p.active) continue;
+          ctx.globalAlpha = p.alpha;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - wx * p.len, p.y - wy * p.len); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        if (vfxLightningBolt) {
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          vfxLightningBolt.segs.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+          ctx.stroke();
+        }
+        if (vfxShockwave) {
+          ctx.strokeStyle = vfxShockwave.color || '#DE2626';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(vfxShockwave.x, vfxShockwave.y, vfxShockwave.r, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+
+      if (flashOverlay.alpha > 0) {
+        ctx.save();
+        ctx.globalAlpha = flashOverlay.alpha;
+        ctx.fillStyle = flashOverlay.color;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.restore();
+      }
+
       // Top & Bottom HUD
-      ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, canvas.width, 34);
-      ctx.fillStyle = '#DE2626'; ctx.font = 'bold 10px monospace';
-      const hearts = (playerHp / combatRules.hpPerHeart).toFixed(1);
-      ctx.fillText(`LIFE: ${hearts} HEARTS (${playerHp}/${playerMaxHp})`, 12, 20);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(`TABLES: ${EMBEDDED_BEJSON_BUNDLE.Total_Datasets || 0}`, canvas.width - 110, 20);
+      ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, canvas.width, 36);
+      ctx.strokeStyle = '#DE2626'; ctx.lineWidth = 1.5; ctx.strokeRect(8, 5, 26, 26);
+      const curYObj = yItemsCatalog.find(i => i.id === activeYItem) || yItemsCatalog[0];
+      ctx.fillStyle = '#fff'; ctx.font = '14px monospace'; ctx.fillText(curYObj.icon, 13, 23);
+      ctx.font = 'bold 10px monospace';
+      ctx.fillStyle = '#34d399'; ctx.fillText(`💎${rupees}`, 44, 15);
+      ctx.fillStyle = '#f59e0b'; ctx.fillText(`🏹${arrows}`, 44, 29);
+      ctx.fillStyle = '#a1a1aa'; ctx.fillText(`💣${bombs}`, 104, 15);
+      ctx.fillStyle = '#eab308'; ctx.fillText(`🔑${smallKeys}`, 104, 29);
+
+      ctx.fillStyle = '#DE2626'; ctx.font = 'bold 9px monospace';
+      ctx.fillText('-LIFE-', canvas.width - 130, 13);
+      const totalH = Math.ceil(playerMaxHp / combatRules.hpPerHeart);
+      const fullH = Math.floor(playerHp / combatRules.hpPerHeart);
+      for (let i = 0; i < totalH; i++) {
+        const hx = canvas.width - 130 + i * 18, hy = 18;
+        ctx.fillStyle = i < fullH ? '#DE2626' : '#27272a';
+        ctx.fillRect(hx, hy, 11, 10);
+      }
 
       ctx.fillStyle = '#09090b'; ctx.fillRect(0, canvas.height - 22, canvas.width, 22);
       ctx.fillStyle = '#DE2626'; ctx.font = '10px monospace';
-      ctx.fillText(`${currentLevelSlug.toUpperCase()} | XY:(${Math.round(px)},${Math.round(py)})`, 12, canvas.height - 7);
+      const secHex = (((Math.min(7, py >> 9)) << 3) | Math.min(7, px >> 9)).toString(16).toUpperCase().padStart(2, '0');
+      const label = currentLevelSlug === 'overworld_grid' ? `CORRUPTED HYRULE SEC 0x${secHex}` : currentLevelSlug.toUpperCase();
+      ctx.fillText(`${label} | XY:(${Math.round(px)},${Math.round(py)})`, 12, canvas.height - 7);
     }
+
+    window.__SS_EXP_DEBUG__ = {
+      getState: () => ({
+        level: currentLevelSlug,
+        px: Math.round(px),
+        py: Math.round(py),
+        facing: playerFacing,
+        hp: playerHp,
+        yItem: activeYItem,
+        debugMode: isDebugMode,
+        godMode: isGodMode,
+        dialogOpen: Boolean(activeDialogNodes),
+        vfx: activeVfx ? activeVfx.slug : null,
+        totalDatasets: EMBEDDED_BEJSON_BUNDLE.Total_Datasets || 0,
+        spritesCached: spriteCache.size,
+        overworldSectorsLoaded: overworldSectors.size
+      }),
+      triggerVfxPreset,
+      switchLevel
+    };
 
     function loop() { update(); render(); requestAnimationFrame(loop); }
     requestAnimationFrame(loop);

@@ -1,5 +1,15 @@
 # dev/change-log.md - Revision History
 
+## [2.0.0-105 / Experimental Standalone Map & Input Upgrade + JS VFX Parity + Playwright Capture] - 2026-12-18
+- **Vanilla JS Parity (`src/lib/lib_js/lib_bejson_Gaming_cutscene_vm.js`, `Engines/JS/main.js`, `Engines/JS/index.html`):**
+  - Synced `lib_bejson_Gaming_cutscene_vm.js` with `TRIGGER_VFX`, `CLEAR_VFX`, and `VFX_PLAY` opcodes/triggers; wired `vfxEngine` (`vfx/vfx_presets.105a.bejson`) and thunder/shockwave Web Audio voices into `Engines/JS/main.js`.
+  - Fixed sticky red `.active` state on `#btn-x`/gamepad buttons on overlay opens and moved `#debug-mode-badge` to bottom-right so it never overlaps the top-left HUD counters; cancelled active cave cutscenes when warping out via Debug Mode.
+- **Experimental Standalone Engine (`Engines/Experimental/Compiler/standalone_template.html` -> `Engines/Experimental/Compiled/standalone-game.html`):**
+  - Replaced placeholder checkerboard with full O(1) `BejsonFieldCache` map terrain/decor/collision matrices (`cave_chunk_0_0`, `ganons_tower_chunk_0_0`, `overworld_sw_sectors`, `overworld_grid_chunk_*` Sector `0x38`, `debug_chunk_0_0`), SVG sprites (`sprites_manifest.105a.bejson`), Shadow Cave pentagram + candlelight darkness veil, Ganon's Tower rift nexus + Ganon sprite, Debug Chamber chests/pedestals/`STORM LAB`/`FX DIALOG` pads, BEJSON VFX rain/lightning/shockwaves, and 5-state Enemy AI.
+  - Fixed intro dismissal, keyboard/pointer/mouse deck inputs, choice dialog keyboard progression + `{player_name}` interpolation, dialog clearing on realm switch, `[START]` 2-tab inventory subscreen, `[X]` spatial Supertile/8x8 Overworld Mode 7 map, `[SELECT]` debug/warp menu, and recompiled 39 BEJSON datasets (355 records).
+- **Playwright Verification (`Images/Experimental_Engine/`, `Images/JS_Engine/`):**
+  - Ran headless Chromium Playwright verification across both `standalone-game.html` and `Engines/JS/index.html` (`0` console errors, `0` page errors, `0` HTTP errors) and saved verified gameplay, spatial map, subscreen, combat, input, and `vfx_blood_storm` captures.
+
 ## [2.0.0-105 / Reusable Weather & Cinematic VFX Library + Modal Input Guard] - 2026-12-18
 - **BEJSON 105a VFX Presets (`game_data/raw/vfx/vfx_presets.105a.bejson`, `public/data/vfx/vfx_presets.105a.bejson`):**
   - Added schema-driven `VfxPreset` dataset (`vfx_clear`, `vfx_rain_light`, `vfx_rain_storm`, `vfx_blood_storm`, `vfx_dialog_thunder_omen`, `vfx_dialog_shockwave`, `vfx_dialog_dream_mist`) and registered `vfx_presets` in `105a.mfdb.bejson`, `bejsonEngine.ts`, and `FlaskSystemModal.tsx`.
