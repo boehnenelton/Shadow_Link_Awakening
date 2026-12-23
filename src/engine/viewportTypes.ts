@@ -76,6 +76,9 @@ export interface SvgLairProp {
 export interface PortalRenderData {
   sourceX: number;
   sourceY: number;
+  targetLvlUuid?: string;
+  slug?: string;
+  triggerType?: string;
 }
 
 export interface SlashAnimState {

@@ -420,13 +420,55 @@ export function renderEntityAndOverheadPasses(params: EntityRenderParams): void 
       const port = item.data;
       const portPx = port.sourceX * tileUnitPx;
       const portPy = port.sourceY * tileUnitPx;
+      const pulse = Math.sin(tick * 0.16) * 2;
+      const targetLvl = bejsonEngine.getLevels().find(l => l.uuid === port.targetLvlUuid);
+      const targetSlug = targetLvl?.slug || '';
+      const label =
+        targetSlug === 'dim_oot_overworld'
+          ? 'W1: OoT'
+          : targetSlug === 'dim_ww_overworld'
+          ? 'W2: WW'
+          : targetSlug === 'dim_alttp_overworld'
+          ? 'W3: ALttP'
+          : targetSlug === 'dim_tp_overworld'
+          ? 'W4: TP'
+          : targetSlug === 'ganons_tower'
+          ? 'TOWER'
+          : targetSlug === 'overworld_grid'
+          ? 'HYRULE'
+          : targetSlug === 'shadow_cave'
+          ? 'CAVE'
+          : 'PORTAL';
+      ctx.save();
+      ctx.fillStyle = 'rgba(222, 38, 38, 0.32)';
+      ctx.beginPath();
+      ctx.arc(portPx, portPy, 13 + pulse, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#DE2626';
       ctx.beginPath();
-      ctx.arc(portPx, portPy, 10 + Math.sin(tick * 0.2) * 2, 0, Math.PI * 2);
+      ctx.arc(portPx, portPy, 8 + pulse * 0.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.font = '8px Source Code Pro';
-      ctx.fillText('PORTAL', portPx - 18, portPy - 14);
+      ctx.beginPath();
+      ctx.arc(portPx, portPy, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = 'bold 7px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#000000';
+      ctx.fillText(label, portPx + 1, portPy - 12);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(label, portPx, portPy - 13);
+      if (port.triggerType === 'INTERACT_DOOR' && Math.abs(px - portPx) <= 28 && Math.abs(py - portPy) <= 28) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.9)';
+        ctx.fillRect(portPx - 28, portPy + 12, 56, 11);
+        ctx.strokeStyle = '#DE2626';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(portPx - 28, portPy + 12, 56, 11);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 6.5px monospace';
+        ctx.fillText('[A / E] ENTER', portPx, portPy + 20);
+      }
+      ctx.restore();
     } else if (item.type === 'ganon') {
       const gx = item.data.x;
       const gy = item.data.y;
@@ -951,118 +993,149 @@ export function renderEntityAndOverheadPasses(params: EntityRenderParams): void 
         const isHurt = playerHurtTimer > 0 && Math.floor(playerHurtTimer / 3) % 2 === 0;
         const legBob = isMoving ? Math.sin(tick * 0.4) * 2.5 : 0;
 
-        // Boots (T3/T4 get armored greaves trim)
-        ctx.fillStyle = isHurt ? '#ffffff' : '#000000';
+        // Boots & Greaves (Strict #000000 / #FFFFFF / #DE2626 escalation T1 -> T4)
+        ctx.fillStyle = isHurt ? '#ffffff' : tunicTier === 4 ? '#DE2626' : '#000000';
         ctx.fillRect(px - 7 + legBob, py + 10, 5, 5);
         ctx.fillRect(px + 2 - legBob, py + 10, 5, 5);
-        if (tunicTier >= 3 && !isHurt) {
-          ctx.fillStyle = tunicTier === 4 ? '#DE2626' : '#f87171';
-          ctx.fillRect(px - 7 + legBob, py + 10, 5, 1.5);
-          ctx.fillRect(px + 2 - legBob, py + 10, 5, 1.5);
+        if (!isHurt) {
+          if (tunicTier === 2) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px - 7 + legBob, py + 10, 5, 1);
+            ctx.fillRect(px + 2 - legBob, py + 10, 5, 1);
+          } else if (tunicTier === 3) {
+            ctx.fillStyle = '#DE2626';
+            ctx.fillRect(px - 7 + legBob, py + 10, 5, 2.2);
+            ctx.fillRect(px + 2 - legBob, py + 10, 5, 2.2);
+          } else if (tunicTier >= 4) {
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(px - 7 + legBob, py + 13.5, 5, 1.5);
+            ctx.fillRect(px + 2 - legBob, py + 13.5, 5, 1.5);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px - 7 + legBob, py + 10, 5, 1);
+            ctx.fillRect(px + 2 - legBob, py + 10, 5, 1);
+          }
         }
 
-        // Armor/Tunic Torso (Escalating 4 Tiers)
-        const tunicColor =
-          tunicTier === 4
-            ? '#2e1065'
-            : tunicTier === 3
-            ? '#991b1b'
-            : tunicTier === 2
-            ? '#1d4ed8'
-            : equippedTunicColor === '#111111' || !equippedTunicColor
-            ? '#09090b'
-            : equippedTunicColor;
+        // Armor/Tunic Torso (Strict #000000 / #FFFFFF / #DE2626 Escalating 4 Tiers: higher tier = more #DE2626)
+        const tunicColor = tunicTier >= 3 ? '#DE2626' : '#000000';
 
         if (tunicTier === 4 && !isHurt) {
-          // Subtle Sovereign Void Aura around T4 Armor
-          const pulseA = 0.25 + 0.15 * Math.sin(tick * 0.12);
+          // Radiant #DE2626 Crimson Sovereign Aura around T4 Armor
+          const pulseA = 0.28 + 0.16 * Math.sin(tick * 0.12);
           ctx.fillStyle = `rgba(222, 38, 38, ${pulseA.toFixed(2)})`;
-          ctx.fillRect(px - 11, py - 11, 22, 22);
+          ctx.fillRect(px - 12, py - 12, 24, 24);
         }
 
         ctx.fillStyle = isHurt ? '#ffffff' : tunicColor;
         ctx.fillRect(px - 9, py - 10, 18, 20);
         if (!isHurt) {
-          ctx.strokeStyle = tunicTier === 4 ? '#a78bfa' : tunicTier === 3 ? '#DE2626' : tunicTier === 2 ? '#93c5fd' : '#27272a';
-          ctx.lineWidth = tunicTier >= 3 ? 1.2 : 1;
+          ctx.strokeStyle = tunicTier === 2 ? '#DE2626' : '#ffffff';
+          ctx.lineWidth = tunicTier === 4 ? 1.4 : tunicTier >= 2 ? 1.15 : 0.8;
           ctx.strokeRect(px - 8.5, py - 9.5, 17, 19);
         }
 
-        // Layered Armor Details (T2 Pauldrons -> T3 Cuirass -> T4 Spiked Demon Pauldrons & Malice Sigil)
+        // Layered Armor Details (Strict Tri-Color: T1 minimal #DE2626 -> T2 crimson trim -> T3 crimson mail -> T4 dominant #DE2626 sovereign plate)
         if (!isHurt) {
-          if (tunicTier === 2) {
-            // Silver chainmail chest chevron + riveted shoulder pads
-            ctx.fillStyle = '#475569';
+          if (tunicTier === 1) {
+            // T1: Pure black tunic with minimal #DE2626 collar pip
+            ctx.fillStyle = '#DE2626';
+            ctx.fillRect(px - 1.5, py - 8, 3, 2);
+          } else if (tunicTier === 2) {
+            // T2: Black pauldrons trimmed in #DE2626 + white rivets + #DE2626 chest chevron
+            ctx.fillStyle = '#000000';
             ctx.fillRect(px - 11, py - 9, 4, 5);
             ctx.fillRect(px + 7, py - 9, 4, 5);
-            ctx.strokeStyle = '#e2e8f0';
-            ctx.lineWidth = 0.8;
+            ctx.strokeStyle = '#DE2626';
+            ctx.lineWidth = 1;
             ctx.strokeRect(px - 11, py - 9, 4, 5);
             ctx.strokeRect(px + 7, py - 9, 4, 5);
-            ctx.fillStyle = '#93c5fd';
-            ctx.fillRect(px - 4, py - 6, 8, 2);
-          } else if (tunicTier === 3) {
-            // Heavy crimson plate gorget + flared pauldrons + dark breastplate ribs
-            ctx.fillStyle = '#18181b';
-            ctx.fillRect(px - 6, py - 8, 12, 8);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px - 9.5, py - 7.5, 1, 1);
+            ctx.fillRect(px + 8.5, py - 7.5, 1, 1);
             ctx.fillStyle = '#DE2626';
-            ctx.fillRect(px - 2, py - 6, 4, 4);
-            // Flared crimson-trimmed pauldrons
-            ctx.fillStyle = '#18181b';
-            ctx.strokeStyle = '#DE2626';
+            ctx.fillRect(px - 5, py - 6.5, 10, 2.5);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px - 2, py - 8.5, 4, 1);
+          } else if (tunicTier === 3) {
+            // T3: Crimson #DE2626 body + black iron breastplate inset + flared #DE2626 pauldrons
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(px - 6, py - 8, 12, 8);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 0.8;
+            ctx.strokeRect(px - 6, py - 8, 12, 8);
+            ctx.fillStyle = '#DE2626';
+            ctx.fillRect(px - 3, py - 6.5, 6, 4.5);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px - 1, py - 5, 2, 1.5);
+            // Flared #DE2626 crimson pauldrons edged in black & white
+            ctx.fillStyle = '#DE2626';
+            ctx.strokeStyle = '#000000';
             ctx.lineWidth = 1;
             ctx.fillRect(px - 12, py - 10, 5, 6);
             ctx.strokeRect(px - 12, py - 10, 5, 6);
             ctx.fillRect(px + 7, py - 10, 5, 6);
             ctx.strokeRect(px + 7, py - 10, 5, 6);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px - 11, py - 9, 3, 1);
+            ctx.fillRect(px + 8, py - 9, 3, 1);
           } else if (tunicTier >= 4) {
-            // Dark Void Breastplate + Ribbed Plate
-            ctx.fillStyle = '#09090b';
-            ctx.fillRect(px - 7, py - 8, 14, 9);
-            ctx.strokeStyle = '#DE2626';
+            // T4: Maximum #DE2626 Crimson Sovereign Plate + Spiked Crimson Demon Pauldrons + White Trim
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(px - 6.5, py - 8, 13, 8.5);
+            ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 0.9;
-            ctx.strokeRect(px - 7, py - 8, 14, 9);
-            // Glowing crimson chest sigil
+            ctx.strokeRect(px - 6.5, py - 8, 13, 8.5);
+            // Large blazing #DE2626 chest diamond sigil with crisp #FFFFFF core
             ctx.fillStyle = '#DE2626';
             ctx.beginPath();
-            ctx.moveTo(px, py - 7);
-            ctx.lineTo(px + 3, py - 4);
-            ctx.lineTo(px, py - 1);
-            ctx.lineTo(px - 3, py - 4);
+            ctx.moveTo(px, py - 7.5);
+            ctx.lineTo(px + 4.5, py - 3.8);
+            ctx.lineTo(px, py);
+            ctx.lineTo(px - 4.5, py - 3.8);
             ctx.closePath();
             ctx.fill();
             ctx.fillStyle = '#ffffff';
-            ctx.fillRect(px - 0.5, py - 4.5, 1, 1);
+            ctx.fillRect(px - 1, py - 4.8, 2, 2);
 
-            // Spiked Sovereign Demon Pauldrons flaring outward
-            ctx.fillStyle = '#09090b';
-            ctx.strokeStyle = '#DE2626';
+            // Massive Spiked #DE2626 Crimson Demon Pauldrons flaring outward
+            ctx.fillStyle = '#DE2626';
+            ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.moveTo(px - 14, py - 12);
-            ctx.lineTo(px - 7, py - 9);
-            ctx.lineTo(px - 7, py - 3);
-            ctx.lineTo(px - 12, py - 4);
+            ctx.moveTo(px - 15, py - 12.5);
+            ctx.lineTo(px - 7, py - 9.5);
+            ctx.lineTo(px - 7, py - 2.5);
+            ctx.lineTo(px - 12.5, py - 3.5);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
             ctx.beginPath();
-            ctx.moveTo(px + 14, py - 12);
-            ctx.lineTo(px + 7, py - 9);
-            ctx.lineTo(px + 7, py - 3);
-            ctx.lineTo(px + 12, py - 4);
+            ctx.moveTo(px + 15, py - 12.5);
+            ctx.lineTo(px + 7, py - 9.5);
+            ctx.lineTo(px + 7, py - 2.5);
+            ctx.lineTo(px + 12.5, py - 3.5);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
+
+            // Black bevel lines inside pauldrons for contrast
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(px - 11, py - 7.5, 2.5, 2);
+            ctx.fillRect(px + 8.5, py - 7.5, 2.5, 2);
           }
         }
 
-        // Belt & Clasp
+        // Belt & Escalating #DE2626 Clasp
         ctx.fillStyle = '#000000';
         ctx.fillRect(px - 9, py, 18, 4);
-        ctx.fillStyle = tunicTier === 2 ? '#e2e8f0' : '#DE2626';
-        ctx.fillRect(px - 3, py, 6, 4);
+        const claspW = tunicTier === 4 ? 10 : tunicTier === 3 ? 8 : tunicTier === 2 ? 6 : 4;
+        ctx.fillStyle = '#DE2626';
+        ctx.fillRect(px - claspW / 2, py, claspW, 4);
+        if (tunicTier >= 3 && !isHurt) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(px - 1, py + 1, 2, 2);
+        }
 
         if (isShieldBlocking && !isSheathed) {
           const inPerfectWindow = perfectBlockTimer > 0;
@@ -1123,13 +1196,23 @@ export function renderEntityAndOverheadPasses(params: EntityRenderParams): void 
           }
         }
 
-        // Player Hood / Head
+        // Player Hood / Head (Strict #000000 / #FFFFFF / #DE2626; T4 gains crisp crimson-crowned mantle)
         ctx.fillStyle = isHurt ? '#ffffff' : '#000000';
         ctx.fillRect(px - 10, py - 16, 20, 8);
-        ctx.fillStyle = tunicTier === 4 ? '#a855f7' : '#DE2626';
+        if (tunicTier >= 4 && !isHurt) {
+          ctx.fillStyle = '#DE2626';
+          ctx.fillRect(px - 10, py - 16, 20, 2);
+        }
+        ctx.fillStyle = '#DE2626';
         if (facing === 'LEFT') ctx.fillRect(px + 2, py - 18, 8, 4);
         else if (facing === 'RIGHT') ctx.fillRect(px - 10, py - 18, 8, 4);
         else ctx.fillRect(px - 4, py - 19, 8, 4);
+        if (tunicTier >= 4 && !isHurt) {
+          ctx.fillStyle = '#ffffff';
+          if (facing === 'LEFT') ctx.fillRect(px + 3, py - 18, 6, 1);
+          else if (facing === 'RIGHT') ctx.fillRect(px - 9, py - 18, 6, 1);
+          else ctx.fillRect(px - 3, py - 19, 6, 1);
+        }
 
         ctx.fillStyle = '#000000';
         ctx.fillRect(px - 8, py - 9, 16, 7);

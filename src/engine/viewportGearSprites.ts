@@ -14,21 +14,40 @@ export function drawHudGearSlot(
   size: number = 28
 ): void {
   const tier = Math.max(1, Math.min(4, Math.round(tierOrder || 1)));
-  const borderCol =
-    tier === 4 ? '#DE2626' : tier === 3 ? '#f97316' : tier === 2 ? '#3b82f6' : '#52525b';
+  const isTunic = category === 'TUNIC';
+  const borderCol = isTunic
+    ? tier === 1
+      ? '#ffffff'
+      : '#DE2626'
+    : tier === 4
+    ? '#DE2626'
+    : tier === 3
+    ? '#f97316'
+    : tier === 2
+    ? '#3b82f6'
+    : '#52525b';
 
   ctx.save();
   ctx.fillStyle = '#000000';
   ctx.fillRect(x, y, size, size);
+  if (isTunic && tier >= 4) {
+    ctx.fillStyle = 'rgba(222, 38, 38, 0.22)';
+    ctx.fillRect(x + 1, y + 1, size - 2, size - 2);
+  }
   ctx.strokeStyle = borderCol;
-  ctx.lineWidth = tier === 4 ? 1.8 : 1.2;
+  ctx.lineWidth = isTunic ? (tier === 4 ? 2.0 : tier === 3 ? 1.6 : 1.2) : tier === 4 ? 1.8 : 1.2;
   ctx.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
 
   drawGearGlyph(ctx, category, tier, x + size / 2, y + size / 2 - 1, size * 0.72);
 
-  // Subtle corner tier pip badge (T1..T4)
-  ctx.fillStyle = tier === 4 ? '#DE2626' : '#18181b';
+  // Subtle corner tier pip badge (T1..T4) — never black text on red
+  ctx.fillStyle = isTunic ? (tier >= 3 ? '#DE2626' : '#000000') : tier === 4 ? '#DE2626' : '#18181b';
   ctx.fillRect(x + size - 10, y + size - 8, 9, 7);
+  if (isTunic && tier === 2) {
+    ctx.strokeStyle = '#DE2626';
+    ctx.lineWidth = 0.7;
+    ctx.strokeRect(x + size - 10, y + size - 8, 9, 7);
+  }
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 6.5px monospace';
   ctx.textAlign = 'center';
@@ -145,15 +164,14 @@ export function drawGearGlyph(
       ctx.fillRect(-r * 0.14, r * 0.54, r * 0.28, r * 0.42);
     }
   } else if (category === 'TUNIC') {
-    const bodyCol =
-      tier === 1 ? '#18181b' : tier === 2 ? '#1d4ed8' : tier === 3 ? '#991b1b' : '#2e1065';
-    const trimCol =
-      tier === 1 ? '#71717a' : tier === 2 ? '#93c5fd' : tier === 3 ? '#DE2626' : '#a78bfa';
+    // Strict #000000 / #FFFFFF / #DE2626 escalation: higher tier = more #DE2626
+    const bodyCol = tier >= 3 ? '#DE2626' : '#000000';
+    const trimCol = tier === 2 ? '#DE2626' : '#ffffff';
 
     // Tunic silhouette
     ctx.fillStyle = bodyCol;
     ctx.strokeStyle = trimCol;
-    ctx.lineWidth = 1.1;
+    ctx.lineWidth = tier >= 3 ? 1.2 : 1.05;
     ctx.beginPath();
     ctx.moveTo(-r * 0.52, -r * 0.82);
     ctx.lineTo(0, -r * 0.62);
@@ -168,30 +186,88 @@ export function drawGearGlyph(
     ctx.fill();
     ctx.stroke();
 
-    // Pauldrons for T2+
-    if (tier >= 2) {
-      ctx.fillStyle = tier === 4 ? '#09090b' : tier === 3 ? '#18181b' : '#475569';
-      ctx.strokeStyle = tier >= 3 ? '#DE2626' : '#e2e8f0';
-      ctx.lineWidth = 0.9;
+    // T2: Crimson-trimmed black pauldrons + crimson chest chevron
+    if (tier === 2) {
+      ctx.fillStyle = '#000000';
+      ctx.strokeStyle = '#DE2626';
+      ctx.lineWidth = 0.95;
       ctx.fillRect(-r * 0.95, -r * 0.78, r * 0.44, r * 0.38);
       ctx.strokeRect(-r * 0.95, -r * 0.78, r * 0.44, r * 0.38);
       ctx.fillRect(r * 0.51, -r * 0.78, r * 0.44, r * 0.38);
       ctx.strokeRect(r * 0.51, -r * 0.78, r * 0.44, r * 0.38);
+      ctx.fillStyle = '#DE2626';
+      ctx.fillRect(-r * 0.42, -r * 0.35, r * 0.84, r * 0.2);
     }
 
-    // Chestplate / Core emblem for T3/T4
-    if (tier >= 3) {
-      ctx.fillStyle = '#09090b';
-      ctx.fillRect(-r * 0.34, -r * 0.42, r * 0.68, r * 0.55);
-      ctx.fillStyle = tier === 4 ? '#DE2626' : '#fca5a5';
-      ctx.fillRect(-r * 0.12, -r * 0.3, r * 0.24, r * 0.3);
+    // T3: Flared #DE2626 pauldrons + black iron breastplate inset with crimson core
+    if (tier === 3) {
+      ctx.fillStyle = '#DE2626';
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 0.95;
+      ctx.fillRect(-r * 0.98, -r * 0.82, r * 0.48, r * 0.42);
+      ctx.strokeRect(-r * 0.98, -r * 0.82, r * 0.48, r * 0.42);
+      ctx.fillRect(r * 0.5, -r * 0.82, r * 0.48, r * 0.42);
+      ctx.strokeRect(r * 0.5, -r * 0.82, r * 0.48, r * 0.42);
+
+      ctx.fillStyle = '#000000';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.7;
+      ctx.fillRect(-r * 0.36, -r * 0.44, r * 0.72, r * 0.56);
+      ctx.strokeRect(-r * 0.36, -r * 0.44, r * 0.72, r * 0.56);
+      ctx.fillStyle = '#DE2626';
+      ctx.fillRect(-r * 0.16, -r * 0.3, r * 0.32, r * 0.3);
     }
 
-    // Belt + Clasp
-    ctx.fillStyle = '#09090b';
+    // T4: Maximum #DE2626 Spiked Crimson Demon Pauldrons + Malice Core + White Highlights
+    if (tier >= 4) {
+      ctx.fillStyle = '#DE2626';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.95;
+      ctx.beginPath();
+      ctx.moveTo(-r * 1.08, -r * 0.96);
+      ctx.lineTo(-r * 0.42, -r * 0.72);
+      ctx.lineTo(-r * 0.45, -r * 0.22);
+      ctx.lineTo(-r * 0.96, -r * 0.34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(r * 1.08, -r * 0.96);
+      ctx.lineTo(r * 0.42, -r * 0.72);
+      ctx.lineTo(r * 0.45, -r * 0.22);
+      ctx.lineTo(r * 0.96, -r * 0.34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#000000';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.75;
+      ctx.fillRect(-r * 0.38, -r * 0.46, r * 0.76, r * 0.58);
+      ctx.strokeRect(-r * 0.38, -r * 0.46, r * 0.76, r * 0.58);
+      ctx.fillStyle = '#DE2626';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.4);
+      ctx.lineTo(r * 0.28, -r * 0.16);
+      ctx.lineTo(0, r * 0.08);
+      ctx.lineTo(-r * 0.28, -r * 0.16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-r * 0.07, -r * 0.22, r * 0.14, r * 0.14);
+    }
+
+    // Belt + Escalating #DE2626 Clasp
+    ctx.fillStyle = '#000000';
     ctx.fillRect(-r * 0.58, r * 0.22, r * 1.16, r * 0.22);
-    ctx.fillStyle = tier >= 3 ? '#DE2626' : '#d4d4d8';
-    ctx.fillRect(-r * 0.16, r * 0.18, r * 0.32, r * 0.3);
+    const claspHalf = tier >= 4 ? 0.28 : tier === 3 ? 0.22 : tier === 2 ? 0.18 : 0.14;
+    ctx.fillStyle = '#DE2626';
+    ctx.fillRect(-r * claspHalf, r * 0.18, r * claspHalf * 2, r * 0.3);
+    if (tier >= 3) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-r * 0.06, r * 0.26, r * 0.12, r * 0.12);
+    }
   } else {
     // SHIELD
     if (tier === 1) {

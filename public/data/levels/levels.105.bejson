@@ -96,9 +96,9 @@
       "0f94d339-50d0-4daf-aa01-88eeea870b2a",
       "a0011223-3445-4556-8667-778899aabbcc",
       "ganon_theme",
-      "{\"type\": \"NONE\", \"dimension_index\": 1, \"era_slug\": \"oot\", \"sector_cols\": 8, \"sector_rows\": 8, \"sector_px\": 512, \"empty_canvas\": true, \"enabled\": false, \"portal_enabled\": false}",
+      "{\"type\": \"NONE\", \"dimension_index\": 1, \"era_slug\": \"oot\", \"sector_cols\": 8, \"sector_rows\": 8, \"sector_px\": 512, \"empty_canvas\": true, \"enabled\": true, \"portal_enabled\": true}",
       "2026-12-11T19:40:00Z",
-      "2026-12-12T22:38:00Z"
+      "2026-12-19T23:30:00Z"
     ],
     [
       "fa8b5962-afc8-439c-966a-470241c6d3f5",
@@ -114,9 +114,9 @@
       "0f94d339-50d0-4daf-aa01-88eeea870b33",
       "a0011223-3445-4556-8667-778899aabbcc",
       "ganon_theme",
-      "{\"type\": \"NONE\", \"dimension_index\": 2, \"era_slug\": \"ww\", \"sector_cols\": 8, \"sector_rows\": 8, \"sector_px\": 512, \"empty_canvas\": true, \"enabled\": false, \"portal_enabled\": false}",
+      "{\"type\": \"NONE\", \"dimension_index\": 2, \"era_slug\": \"ww\", \"sector_cols\": 8, \"sector_rows\": 8, \"sector_px\": 512, \"empty_canvas\": true, \"enabled\": true, \"portal_enabled\": true}",
       "2026-12-11T19:40:00Z",
-      "2026-12-12T22:38:00Z"
+      "2026-12-19T23:30:00Z"
     ],
     [
       "fa8b5962-afc8-439c-966a-470241c6d3f6",
@@ -132,9 +132,9 @@
       "0f94d339-50d0-4daf-aa01-88eeea870b2f",
       "a0011223-3445-4556-8667-778899aabbcc",
       "ganon_theme",
-      "{\"type\": \"NONE\", \"dimension_index\": 3, \"era_slug\": \"alttp\", \"sector_cols\": 8, \"sector_rows\": 8, \"sector_px\": 512, \"empty_canvas\": true, \"enabled\": false, \"portal_enabled\": false}",
+      "{\"type\": \"NONE\", \"dimension_index\": 3, \"era_slug\": \"alttp\", \"sector_cols\": 8, \"sector_rows\": 8, \"sector_px\": 512, \"empty_canvas\": true, \"enabled\": true, \"portal_enabled\": true}",
       "2026-12-11T19:40:00Z",
-      "2026-12-12T22:38:00Z"
+      "2026-12-19T23:30:00Z"
     ],
     [
       "fa8b5962-afc8-439c-966a-470241c6d3f7",
@@ -150,9 +150,9 @@
       "0f94d339-50d0-4daf-aa01-88eeea870b31",
       "a0011223-3445-4556-8667-778899aabbcc",
       "ganon_theme",
-      "{\"type\": \"NONE\", \"dimension_index\": 4, \"era_slug\": \"tp\", \"sector_cols\": 8, \"sector_rows\": 8, \"sector_px\": 512, \"empty_canvas\": true, \"enabled\": false, \"portal_enabled\": false}",
+      "{\"type\": \"NONE\", \"dimension_index\": 4, \"era_slug\": \"tp\", \"sector_cols\": 8, \"sector_rows\": 8, \"sector_px\": 512, \"empty_canvas\": true, \"enabled\": true, \"portal_enabled\": true}",
       "2026-12-11T19:40:00Z",
-      "2026-12-12T22:38:00Z"
+      "2026-12-19T23:30:00Z"
     ],
     [
       "fa8b5962-afc8-439c-966a-470241c6d3f1",

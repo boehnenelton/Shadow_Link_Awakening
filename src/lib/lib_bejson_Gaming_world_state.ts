@@ -78,7 +78,8 @@ export interface StateEffectOp {
     | 'UNLOCK_ITEM'
     | 'RESET_DEBUG_TRIALS'
     | 'TRIGGER_VFX'
-    | 'CLEAR_VFX';
+    | 'CLEAR_VFX'
+    | 'WARP_PORTAL';
   flag?: string;
   value?: any;
   step?: number;
@@ -92,6 +93,7 @@ export interface StateEffectOp {
   item_slug?: string;
   vfx_slug?: string;
   duration_sec?: number;
+  portal_slug?: string;
 }
 
 export interface QuestStageDef {
@@ -142,6 +144,7 @@ export interface StateMutationCallbacks {
   onResetDebugTrials?: () => void;
   onTriggerVfx?: (vfxSlug: string, durationSec?: number) => void;
   onClearVfx?: () => void;
+  onWarpPortal?: (portalSlug?: string) => void;
 }
 
 const STORAGE_KEY = 'ss2_bejson_world_state_v3';
@@ -161,7 +164,11 @@ export class WorldStateManager {
   private stateVersion: number = 0;
 
   public setCallbacks(cb: StateMutationCallbacks): void {
-    this.callbacks = cb;
+    this.callbacks = { ...this.callbacks, ...cb };
+  }
+
+  public setOnWarpPortal(cb?: (portalSlug?: string) => void): void {
+    this.callbacks.onWarpPortal = cb;
   }
 
   public getStateVersion(): number {
@@ -478,6 +485,11 @@ export class WorldStateManager {
       case 'CLEAR_VFX':
         if (this.callbacks.onClearVfx) {
           this.callbacks.onClearVfx();
+        }
+        break;
+      case 'WARP_PORTAL':
+        if (this.callbacks.onWarpPortal) {
+          this.callbacks.onWarpPortal(effect.portal_slug);
         }
         break;
     }

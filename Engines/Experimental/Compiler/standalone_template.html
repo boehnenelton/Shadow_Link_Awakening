@@ -95,6 +95,12 @@
           <button id="btn-warp-overworld" style="background:#000; border:1px solid #3f3f46; color:#FFF; padding:6px; border-radius:6px; font-size:10px; cursor:pointer; font-family:monospace;">CORRUPTED HYRULE</button>
           <button id="btn-warp-tower" style="background:#000; border:1px solid #DE2626; color:#FFF; padding:6px; border-radius:6px; font-size:10px; cursor:pointer; font-family:monospace;">GANON'S TOWER</button>
           <button id="btn-warp-debug" style="background:#000; border:1px solid #f59e0b; color:#fbbf24; padding:6px; border-radius:6px; font-size:10px; cursor:pointer; font-family:monospace;">DEBUG CHAMBER</button>
+          <div style="grid-column:span 2; display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-top:2px;">
+            <button id="btn-warp-dim-oot" style="background:#000; border:1px solid #3f3f46; color:#e4e4e7; padding:5px 2px; border-radius:5px; font-size:9px; font-weight:bold; cursor:pointer; font-family:monospace;">W1: OoT</button>
+            <button id="btn-warp-dim-ww" style="background:#000; border:1px solid #3f3f46; color:#e4e4e7; padding:5px 2px; border-radius:5px; font-size:9px; font-weight:bold; cursor:pointer; font-family:monospace;">W2: WW</button>
+            <button id="btn-warp-dim-alttp" style="background:#000; border:1px solid #3f3f46; color:#e4e4e7; padding:5px 2px; border-radius:5px; font-size:9px; font-weight:bold; cursor:pointer; font-family:monospace;">W3: ALttP</button>
+            <button id="btn-warp-dim-tp" style="background:#000; border:1px solid #3f3f46; color:#e4e4e7; padding:5px 2px; border-radius:5px; font-size:9px; font-weight:bold; cursor:pointer; font-family:monospace;">W4: TP</button>
+          </div>
         </div>
         <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
           <button id="btn-toggle-god" style="background:#000; border:1px solid #3f3f46; color:#FFF; padding:6px; border-radius:6px; font-size:10px; cursor:pointer; font-family:monospace;">GOD: OFF</button>
@@ -240,6 +246,19 @@
     }
 
     // ---- BEJSON Pure-Data Parsers (O(1) Field Map Cache) ----
+    const OVERWORLD_SLUGS = new Set(['overworld_grid', 'dim_oot_overworld', 'dim_ww_overworld', 'dim_alttp_overworld', 'dim_tp_overworld']);
+    function isOverworldLevel(slug) { return OVERWORLD_SLUGS.has(slug); }
+    function getWorldShortLabel(slug) {
+      if (slug === 'dim_oot_overworld') return 'W1: OoT';
+      if (slug === 'dim_ww_overworld') return 'W2: WW';
+      if (slug === 'dim_alttp_overworld') return 'W3: ALttP';
+      if (slug === 'dim_tp_overworld') return 'W4: TP';
+      if (slug === 'ganons_tower') return 'TOWER';
+      if (slug === 'overworld_grid') return 'HYRULE';
+      if (slug === 'shadow_cave') return 'CAVE';
+      return 'PORTAL';
+    }
+
     const levelsBySlug = new Map();
     const levelsByUuid = new Map();
     const levelsDoc = bejson.getDoc('levels');
@@ -247,6 +266,14 @@
       for (const row of levelsDoc.Values) {
         const slug = String(bejson.get('levels', row, 'lvl_slug_code') || '');
         if (!slug) continue;
+        const rawPayload = String(bejson.get('levels', row, 'lvl_victory_condition_payload_json') || '');
+        let enabledByPayload = true;
+        if (rawPayload) {
+          try {
+            const p = JSON.parse(rawPayload);
+            if (p && (p.enabled === false || p.portal_enabled === false)) enabledByPayload = false;
+          } catch (_) {}
+        }
         const entry = {
           uuid: String(bejson.get('levels', row, 'lvl_uuid') || ''),
           slug,
@@ -255,11 +282,41 @@
           height: Number(bejson.get('levels', row, 'lvl_height_tiles_count')) || 32,
           tileSize: Number(bejson.get('levels', row, 'lvl_tile_unit_size_px')) || 16,
           victoryType: String(bejson.get('levels', row, 'lvl_victory_condition_type') || ''),
-          isEnabled: bejson.get('levels', row, 'lvl_is_enabled_flag') !== false
+          isEnabled: enabledByPayload && String(bejson.get('levels', row, 'lvl_victory_condition_type') || '') !== 'DIMENSION_DISABLED'
         };
         levelsBySlug.set(slug, entry);
         if (entry.uuid) levelsByUuid.set(entry.uuid, entry);
       }
+    }
+
+    const portalsBySourceSlug = new Map();
+    const portalsDoc = bejson.getDoc('portals');
+    if (portalsDoc && Array.isArray(portalsDoc.Values)) {
+      for (const row of portalsDoc.Values) {
+        const srcUuid = String(bejson.get('portals', row, 'port_source_lvl_uuid_fk') || '');
+        const tgtUuid = String(bejson.get('portals', row, 'port_target_lvl_uuid_fk') || '');
+        const srcLvl = levelsByUuid.get(srcUuid);
+        const tgtLvl = levelsByUuid.get(tgtUuid);
+        if (!srcLvl || !tgtLvl) continue;
+        if (!portalsBySourceSlug.has(srcLvl.slug)) portalsBySourceSlug.set(srcLvl.slug, []);
+        portalsBySourceSlug.get(srcLvl.slug).push({
+          uuid: String(bejson.get('portals', row, 'port_uuid') || ''),
+          triggerType: String(bejson.get('portals', row, 'port_transition_trigger_type') || 'STEP_ON_TILE'),
+          slug: String(bejson.get('portals', row, 'port_slug_code') || ''),
+          sourceTileX: Number(bejson.get('portals', row, 'port_source_tile_coord_x_index')) || 0,
+          sourceTileY: Number(bejson.get('portals', row, 'port_source_tile_coord_y_index')) || 0,
+          targetSlug: tgtLvl.slug,
+          targetSpawnX: Number(bejson.get('portals', row, 'port_target_spawn_coord_x_index')) || 0,
+          targetSpawnY: Number(bejson.get('portals', row, 'port_target_spawn_coord_y_index')) || 0
+        });
+      }
+    }
+    function getActivePortals(levelSlug) {
+      const list = portalsBySourceSlug.get(levelSlug) || [];
+      return list.filter(p => {
+        const t = levelsBySlug.get(p.targetSlug);
+        return t && t.isEnabled;
+      });
     }
 
     const dialogsBySlug = new Map();
@@ -511,8 +568,11 @@
           solid: ganonsTowerChunk.collision[row][col] === 1
         };
       }
-      if (levelSlug === 'overworld_grid') {
+      if (isOverworldLevel(levelSlug)) {
         if (col < 0 || col >= 256 || row < 0 || row >= 256) return { ground: 2, decor: 0, solid: true };
+        if (levelSlug !== 'overworld_grid') {
+          return { ground: 0, decor: 0, solid: false, emptyCanvas: true };
+        }
         const sid = ((row >> 5) << 3) | (col >> 5);
         if (sid === 0x38 && row >= 224 && col < 32) {
           const lr = row - 224;
@@ -524,7 +584,7 @@
           };
         }
         const sec = overworldSectors.get(sid);
-        if (!sec) return { ground: 10, decor: 0, solid: false, biomeSlug: 'dark_grass' };
+        if (!sec) return { ground: 0, decor: 0, solid: false, emptyCanvas: true, biomeSlug: 'dark_grass' };
         const lc = col & 31, lr = row & 31;
         return {
           ground: sec.ground?.[lr]?.[lc] ?? 10,
@@ -556,7 +616,7 @@
     let playerKnockback = { vx: 0, vy: 0 };
     let isDebugMode = false, isGodMode = false;
     let rupees = 50, bombs = 10, arrows = 30, smallKeys = 1;
-    let swordCooldown = 0, yItemCooldown = 0, slashAnim = null, tickCount = 0;
+    let swordCooldown = 0, yItemCooldown = 0, portalCooldown = 0, slashAnim = null, tickCount = 0;
     let flashOverlay = { alpha: 0, color: '#DE2626' };
     let shakeTimer = 0, shakeIntensity = 0;
 
@@ -569,7 +629,8 @@
     let equippedSwordTier = 1, equippedTunicTier = 1, equippedShieldTier = 1;
     let props = [], enemies = [], projectiles = [];
     let visitedSectors = new Set([0x1B]);
-    let activeDialogNodes = null, activeDialogIdx = 0;
+    let activeDialogNodes = null, activeDialogIdx = 0, activeDialogChoiceIdx = 0;
+    let pendingPortal = null, pendingPortalTitle = 'Unknown Realm';
     let subScreenTab = 'yItems';
     let spatialMapViewMode = 'UNDERWORLD';
     let spatialMapPerspectiveTilt = true;
@@ -625,11 +686,31 @@
     }
 
     // ---- Dialog Box UI (BEJSON dialogs.105a) ----
+    function executePortalTransition(port) {
+      if (!port) return;
+      portalCooldown = 45;
+      switchLevel(port.targetSlug, port.targetSpawnX * tileUnitPx, port.targetSpawnY * tileUnitPx);
+      playTone(523, 659, 0.12, 'triangle', 0.25);
+      flashOverlay = { alpha: 0.3, color: '#ffffff' };
+    }
+
+    function updateDialogChoiceHighlight() {
+      const btns = document.querySelectorAll('#dialog-choices button[data-choice-idx]');
+      btns.forEach((b, idx) => {
+        const active = idx === activeDialogChoiceIdx;
+        b.style.background = active ? '#DE2626' : '#18181b';
+        b.style.borderColor = active ? '#ffffff' : '#52525b';
+        b.style.color = '#ffffff';
+        b.style.fontWeight = active ? 'bold' : 'normal';
+      });
+    }
+
     function openDialogSlug(slug) {
       const nodes = dialogsBySlug.get(slug);
       if (!nodes || !nodes.length) return;
       activeDialogNodes = nodes;
       activeDialogIdx = 0;
+      activeDialogChoiceIdx = 0;
       const first = nodes[0];
       if (first && first.on_enter_vfx) triggerVfxPreset(first.on_enter_vfx);
       renderDialogBox();
@@ -642,29 +723,50 @@
         box.style.display = 'none';
         choicesEl.innerHTML = '';
         activeDialogNodes = null;
+        activeDialogChoiceIdx = 0;
         return;
       }
       const node = activeDialogNodes[activeDialogIdx];
+      activeDialogChoiceIdx = 0;
       document.getElementById('dialog-speaker').textContent = node.speaker || 'GANON';
-      document.getElementById('dialog-speaker').style.color = node.speaker_color_hex || '#DE2626';
-      document.getElementById('dialog-text').textContent = String(node.text || '').replace(/\{player_name\}/g, 'Shadow Link');
+      document.getElementById('dialog-speaker').style.color = node.speaker_color_hex || node.speaker_badge_hex || '#DE2626';
+      document.getElementById('dialog-text').textContent = String(node.text || '')
+        .replace(/\{player_name\}/g, 'Shadow Link')
+        .replace(/\{portal_target_title\}/g, pendingPortalTitle || 'Unknown Realm');
       choicesEl.innerHTML = '';
       if (Array.isArray(node.choices) && node.choices.length > 0) {
         node.choices.forEach((ch, idx) => {
           const btn = document.createElement('button');
           btn.setAttribute('data-choice-idx', String(idx));
           btn.textContent = `▸ ${ch.label}`;
-          btn.style.cssText = 'text-align:left;background:#18181b;color:#fff;border:1px solid #DE2626;border-radius:4px;font:10px monospace;padding:5px 8px;cursor:pointer;';
+          btn.style.cssText = 'text-align:left;background:#18181b;color:#fff;border:1px solid #52525b;border-radius:4px;font:10px monospace;padding:5px 8px;cursor:pointer;';
+          btn.addEventListener('pointerenter', () => {
+            activeDialogChoiceIdx = idx;
+            updateDialogChoiceHighlight();
+          });
           btn.addEventListener('click', (ev) => {
             ev.stopPropagation();
+            let didWarp = false;
             if (Array.isArray(ch.effects)) {
               for (const eff of ch.effects) {
                 if (eff.op === 'TRIGGER_VFX' && eff.vfx_slug) triggerVfxPreset(eff.vfx_slug);
                 else if (eff.op === 'CLEAR_VFX') triggerVfxPreset('vfx_clear');
+                else if (eff.op === 'WARP_PORTAL') {
+                  const p = pendingPortal;
+                  pendingPortal = null;
+                  if (p) {
+                    activeDialogIdx = activeDialogNodes.length;
+                    renderDialogBox();
+                    executePortalTransition(p);
+                    didWarp = true;
+                  }
+                }
               }
             }
-            if (ch.next_node_id) {
-              const targetIdx = activeDialogNodes.findIndex(n => n.id === ch.next_node_id);
+            if (didWarp) return;
+            const nextId = ch.next_node_id || ch.next_node;
+            if (nextId) {
+              const targetIdx = activeDialogNodes.findIndex(n => n.id === nextId);
               activeDialogIdx = targetIdx >= 0 ? targetIdx : activeDialogNodes.length;
             } else {
               activeDialogIdx++;
@@ -676,16 +778,17 @@
           });
           choicesEl.appendChild(btn);
         });
+        updateDialogChoiceHighlight();
       }
       box.style.display = 'block';
     }
 
-    function advanceDialog(choiceIndex = 0) {
+    function advanceDialog(choiceIndex) {
       if (!activeDialogNodes) return;
       const cur = activeDialogNodes[activeDialogIdx];
       if (cur && Array.isArray(cur.choices) && cur.choices.length > 0) {
-        const ch = cur.choices[Math.min(choiceIndex, cur.choices.length - 1)];
-        const btn = document.querySelector(`#dialog-choices button[data-choice-idx="${cur.choices.indexOf(ch)}"]`);
+        const idx = choiceIndex !== undefined ? Math.min(choiceIndex, cur.choices.length - 1) : Math.min(activeDialogChoiceIdx, cur.choices.length - 1);
+        const btn = document.querySelector(`#dialog-choices button[data-choice-idx="${idx}"]`);
         if (btn) btn.click();
         return;
       }
@@ -713,13 +816,14 @@
       renderDialogBox();
       currentLevelSlug = slug;
       triggerVfxPreset('vfx_clear');
-      tilesW = lvl ? lvl.width : (slug === 'overworld_grid' ? 256 : (slug === 'debug_chamber' ? 64 : 32));
-      tilesH = lvl ? lvl.height : (slug === 'overworld_grid' ? 256 : (slug === 'debug_chamber' ? 64 : 32));
+      tilesW = lvl ? lvl.width : (isOverworldLevel(slug) ? 256 : (slug === 'debug_chamber' ? 64 : 32));
+      tilesH = lvl ? lvl.height : (isOverworldLevel(slug) ? 256 : (slug === 'debug_chamber' ? 64 : 32));
       mapWorldWidth = tilesW * tileUnitPx;
       mapWorldHeight = tilesH * tileUnitPx;
 
       if (spawnX !== null && spawnY !== null) { px = spawnX; py = spawnY; }
       else if (slug === 'overworld_grid') { px = 1792; py = 1808; }
+      else if (isOverworldLevel(slug)) { px = 2304; py = 2304; }
       else if (slug === 'ganons_tower') { px = 256; py = 408; }
       else if (slug === 'shadow_cave') { px = 256; py = 256; }
       else { px = mapWorldWidth / 2; py = mapWorldHeight / 2 + 40; }
@@ -870,6 +974,20 @@
           if (trg.actionType === 'CLEAR_VFX') { triggerVfxPreset('vfx_clear'); return; }
         }
       }
+      // BEJSON INTERACT_DOOR Portals (walk-through dimensional rifts that require Interact + confirmation)
+      for (const port of getActivePortals(currentLevelSlug)) {
+        if (port.triggerType !== 'INTERACT_DOOR') continue;
+        const portPx = port.sourceTileX * tileUnitPx;
+        const portPy = port.sourceTileY * tileUnitPx;
+        if (Math.abs(px - portPx) <= 28 && Math.abs(py - portPy) <= 28) {
+          const targetLvl = levelsBySlug.get(port.targetSlug);
+          pendingPortal = port;
+          pendingPortalTitle = (targetLvl && targetLvl.title) || port.targetSlug;
+          openDialogSlug('dlg_portal_confirm');
+          playTone(659, 783, 0.12, 'triangle', 0.22);
+          return;
+        }
+      }
       if (currentLevelSlug === 'ganons_tower' && Math.hypot(px - 256, py - 150) < 96) {
         openDialogSlug('dlg_ganon_throne_hub');
         return;
@@ -926,7 +1044,7 @@
     }
 
     function renderSpatialMap() {
-      const isOw = currentLevelSlug === 'overworld_grid';
+      const isOw = isOverworldLevel(currentLevelSlug);
       const curPx = Math.round(px), curPy = Math.round(py);
       const secCol = Math.max(0, Math.min(7, curPx >> 9)), secRow = Math.max(0, Math.min(7, curPy >> 9));
       const activeSecId = isOw ? ((secRow << 3) | secCol) : 0x1B;
@@ -941,8 +1059,9 @@
       const bodyEl = document.getElementById('spatial-map-body');
 
       if (spatialMapViewMode === 'OVERWORLD') {
-        badgeEl.textContent = 'FIELD MAP (8x8)';
-        subEl.textContent = '4096x4096 PX · 64 SECTORS (0x00..0x3F)';
+        const curLvl = levelsBySlug.get(currentLevelSlug);
+        badgeEl.textContent = isOw && currentLevelSlug !== 'overworld_grid' ? `${getWorldShortLabel(currentLevelSlug)} (8x8)` : 'FIELD MAP (8x8)';
+        subEl.textContent = curLvl && isOw ? `${curLvl.title.toUpperCase()} · 64 SECTORS` : '4096x4096 PX · 64 SECTORS (0x00..0x3F)';
         toggleDomainBtn.textContent = 'VIEW HOME CAVE (0x00)';
         toggleTiltBtn.style.display = 'inline-block';
         toggleTiltBtn.textContent = spatialMapPerspectiveTilt ? 'PERSPECTIVE: MODE 7' : 'PERSPECTIVE: 2D ORTHO';
@@ -1004,7 +1123,7 @@
       if (forceClose || isVis) {
         overlay.style.display = 'none';
       } else {
-        spatialMapViewMode = currentLevelSlug === 'overworld_grid' ? 'OVERWORLD' : 'UNDERWORLD';
+        spatialMapViewMode = isOverworldLevel(currentLevelSlug) ? 'OVERWORLD' : 'UNDERWORLD';
         renderSpatialMap();
         overlay.style.display = 'flex';
         playTone(523, 659, 0.1, 'triangle', 0.2);
@@ -1048,9 +1167,36 @@
         toggleSpatialMap(true);
         return;
       }
-      if (activeDialogNodes && ['1', '2', '3', '4'].includes(k)) {
-        advanceDialog(Number(k) - 1);
-        return;
+      if (activeDialogNodes) {
+        const curNode = activeDialogNodes[activeDialogIdx];
+        const choices = (curNode && Array.isArray(curNode.choices)) ? curNode.choices : [];
+        if (choices.length > 0) {
+          if (k === 'arrowup' || k === 'w') {
+            activeDialogChoiceIdx = (activeDialogChoiceIdx - 1 + choices.length) % choices.length;
+            updateDialogChoiceHighlight();
+            playTone(523, 620, 0.06, 'triangle', 0.15);
+            return;
+          }
+          if (k === 'arrowdown' || k === 's') {
+            activeDialogChoiceIdx = (activeDialogChoiceIdx + 1) % choices.length;
+            updateDialogChoiceHighlight();
+            playTone(523, 620, 0.06, 'triangle', 0.15);
+            return;
+          }
+          if (['1', '2', '3', '4'].includes(k)) {
+            advanceDialog(Number(k) - 1);
+            return;
+          }
+        }
+        if (k === 'e' || k === ' ' || k === 'enter') {
+          advanceDialog();
+          return;
+        }
+        if (k === 'escape') {
+          activeDialogNodes = null;
+          renderDialogBox();
+          return;
+        }
       }
       if (k === '1' && isDebugMode) switchLevel('debug_chamber');
       if (k === '2') switchLevel('shadow_cave', 256, 256);
@@ -1224,6 +1370,16 @@
     document.getElementById('btn-warp-overworld').addEventListener('click', () => { if (isDebugMode) { switchLevel('overworld_grid', 1792, 1808); setStatusMsg('WARPED -> OVERWORLD'); } });
     document.getElementById('btn-warp-tower').addEventListener('click', () => { if (isDebugMode) { switchLevel('ganons_tower', 256, 408); setStatusMsg("WARPED -> GANON'S TOWER"); } });
     document.getElementById('btn-warp-debug').addEventListener('click', () => { if (isDebugMode) { switchLevel('debug_chamber'); setStatusMsg('WARPED -> DEBUG CHAMBER'); } });
+    [
+      { id: 'btn-warp-dim-oot', slug: 'dim_oot_overworld', label: 'W1: OoT' },
+      { id: 'btn-warp-dim-ww', slug: 'dim_ww_overworld', label: 'W2: WW' },
+      { id: 'btn-warp-dim-alttp', slug: 'dim_alttp_overworld', label: 'W3: ALttP' },
+      { id: 'btn-warp-dim-tp', slug: 'dim_tp_overworld', label: 'W4: TP' }
+    ].forEach(dim => {
+      document.getElementById(dim.id)?.addEventListener('click', () => {
+        if (isDebugMode) { switchLevel(dim.slug, 2304, 2304); setStatusMsg(`WARPED -> ${dim.label}`); }
+      });
+    });
 
     document.getElementById('btn-room-debug').addEventListener('click', () => { if (isDebugMode) switchLevel('debug_chamber'); });
     document.getElementById('btn-room-sanctuary').addEventListener('click', () => switchLevel('shadow_cave', 256, 256));
@@ -1307,20 +1463,23 @@
       }
       px = nx; py = ny;
 
-      if (currentLevelSlug === 'overworld_grid') {
+      if (isOverworldLevel(currentLevelSlug)) {
         const sid = ((Math.min(7, py >> 9)) << 3) | Math.min(7, px >> 9);
         visitedSectors.add(sid);
       }
 
-      // Threshold Doorway Transitions
-      if (currentLevelSlug === 'shadow_cave' && py >= 468 && Math.abs(px - 256) < 28) {
-        switchLevel('overworld_grid', 1792, 1808);
-      } else if (currentLevelSlug === 'ganons_tower' && py >= 468 && Math.abs(px - 256) < 32) {
-        switchLevel('overworld_grid', 256, 3912);
-      } else if (currentLevelSlug === 'overworld_grid' && Math.abs(px - 1792) < 24 && Math.abs(py - 1784) < 18) {
-        switchLevel('shadow_cave', 256, 432);
-      } else if (currentLevelSlug === 'overworld_grid' && ((Math.abs(px - 256) < 28 && Math.abs(py - 3792) < 18) || (Math.abs(px - 2304) < 28 && Math.abs(py - 1792) < 22))) {
-        switchLevel('ganons_tower', 256, 408);
+      // BEJSON Data-Driven Threshold Portals (only STEP_ON_TILE auto-warps; INTERACT_DOOR rifts require Interact + Confirmation)
+      if (portalCooldown > 0) portalCooldown--;
+      if (portalCooldown <= 0) {
+        for (const port of getActivePortals(currentLevelSlug)) {
+          if (port.triggerType === 'INTERACT_DOOR') continue;
+          const portPx = port.sourceTileX * tileUnitPx;
+          const portPy = port.sourceTileY * tileUnitPx;
+          if (Math.abs(px - portPx) < 24 && Math.abs(py - portPy) < 24) {
+            executePortalTransition(port);
+            break;
+          }
+        }
       }
 
       // Projectiles step
@@ -1450,6 +1609,24 @@
         return;
       }
 
+      if (tile.emptyCanvas) {
+        ctx.fillStyle = alt ? '#12131b' : '#0d0e15';
+        ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
+        ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+        ctx.lineWidth = 0.5;
+        ctx.strokeRect(tx + 0.5, ty + 0.5, tileUnitPx - 1, tileUnitPx - 1);
+        if (c % 8 === 0 && r % 8 === 0) {
+          ctx.fillStyle = 'rgba(222,38,38,0.35)';
+          ctx.fillRect(tx + 7, ty + 7, 2, 2);
+        }
+        if (c % 32 === 0 || r % 32 === 0) {
+          ctx.strokeStyle = 'rgba(222,38,38,0.24)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(tx, ty, tileUnitPx, tileUnitPx);
+        }
+        return;
+      }
+
       // Corrupted Hyrule Overworld (g=1..27 + decor)
       if (g === 1 || g === 25) ctx.fillStyle = alt ? '#2b2830' : '#232028';
       else if (g === 2) ctx.fillStyle = alt ? '#2c201c' : '#241a17';
@@ -1504,7 +1681,7 @@
 
       // Clamp camera cleanly per domain
       let minCX = 0, minCY = 0, maxCX = Math.max(0, mapWorldWidth - vw), maxCY = Math.max(0, mapWorldHeight - vh);
-      if (currentLevelSlug === 'overworld_grid') {
+      if (isOverworldLevel(currentLevelSlug)) {
         const secX = Math.floor(px / 512) * 512, secY = Math.floor(py / 512) * 512;
         minCX = secX; minCY = secY; maxCX = secX + 512 - vw; maxCY = secY + 512 - vh;
       }
@@ -1588,6 +1765,35 @@
         }
       }
 
+      // BEJSON Rift Portals
+      for (const port of getActivePortals(currentLevelSlug)) {
+        const portPx = port.sourceTileX * tileUnitPx;
+        const portPy = port.sourceTileY * tileUnitPx;
+        const pulse = Math.sin(tickCount * 0.16) * 2;
+        const lbl = getWorldShortLabel(port.targetSlug);
+        ctx.save();
+        ctx.fillStyle = 'rgba(222,38,38,0.32)';
+        ctx.beginPath(); ctx.arc(portPx, portPy, 13 + pulse, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#DE2626';
+        ctx.beginPath(); ctx.arc(portPx, portPy, 8 + pulse * 0.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(portPx, portPy, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#000000'; ctx.fillText(lbl, portPx + 1, portPy - 12);
+        ctx.fillStyle = '#ffffff'; ctx.fillText(lbl, portPx, portPy - 13);
+        if (port.triggerType === 'INTERACT_DOOR' && Math.abs(px - portPx) <= 28 && Math.abs(py - portPy) <= 28) {
+          ctx.fillStyle = 'rgba(0,0,0,0.9)';
+          ctx.fillRect(portPx - 28, portPy + 12, 56, 11);
+          ctx.strokeStyle = '#DE2626';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(portPx - 28, portPy + 12, 56, 11);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 6.5px monospace';
+          ctx.fillText('[A / E] ENTER', portPx, portPy + 20);
+        }
+        ctx.restore();
+      }
+
       // Interactive Props (chests, pedestals, pots, bushes)
       props.forEach(p => {
         if (p.destroyed) return;
@@ -1649,20 +1855,58 @@
         ctx.restore();
       });
 
-      // Shadow Link Player Sprite (BEJSON shadow_link_sheet + procedural fallback)
+      // Shadow Link Player Sprite + Strict #000000/#FFFFFF/#DE2626 Escalating 4-Tier Armor Overlay
+      const aTier = Math.max(1, Math.min(4, Math.round(equippedTunicTier || 1)));
+      const pHurt = playerHurtTime > 0 && Math.floor(playerHurtTime / 3) % 2 === 0;
+      if (aTier >= 4 && !pHurt) {
+        const pulseA = 0.28 + 0.16 * Math.sin(tickCount * 0.12);
+        ctx.fillStyle = `rgba(222, 38, 38, ${pulseA.toFixed(2)})`;
+        ctx.fillRect(px - 12, py - 12, 24, 24);
+      }
       const linkSheet = getSprite('shadow_link_sheet');
       if (linkSheet) {
         const meta = spriteMeta.get('shadow_link_sheet') || { frameWidth: 32, frameHeight: 32 };
         const dirBase = playerFacing === 'DOWN' ? 0 : (playerFacing === 'UP' ? 4 : (playerFacing === 'LEFT' ? 8 : 12));
         const walkOff = isMoving ? (Math.floor(tickCount / 8) % 4) : 0;
         ctx.save();
-        if (playerHurtTime > 0 && Math.floor(playerHurtTime / 3) % 2 === 0) ctx.globalAlpha = 0.5;
+        if (pHurt) ctx.globalAlpha = 0.5;
         ctx.drawImage(linkSheet, (dirBase + walkOff) * meta.frameWidth, 0, meta.frameWidth, meta.frameHeight, Math.round(px - 16), Math.round(py - 18), 32, 32);
         ctx.restore();
+        if (!pHurt && aTier >= 2) {
+          if (aTier === 2) {
+            ctx.fillStyle = '#000000'; ctx.strokeStyle = '#DE2626'; ctx.lineWidth = 1;
+            ctx.fillRect(px - 11, py - 6, 4, 5); ctx.strokeRect(px - 11, py - 6, 4, 5);
+            ctx.fillRect(px + 7, py - 6, 4, 5); ctx.strokeRect(px + 7, py - 6, 4, 5);
+            ctx.fillStyle = '#DE2626'; ctx.fillRect(px - 5, py - 3, 10, 2.2);
+          } else if (aTier === 3) {
+            ctx.fillStyle = '#DE2626'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 0.9;
+            ctx.fillRect(px - 7, py - 5, 14, 11); ctx.strokeRect(px - 7, py - 5, 14, 11);
+            ctx.fillStyle = '#000000'; ctx.fillRect(px - 4.5, py - 3.5, 9, 5.5);
+            ctx.fillStyle = '#DE2626'; ctx.fillRect(px - 2.5, py - 2.5, 5, 3.5);
+            ctx.strokeStyle = '#000000';
+            ctx.fillRect(px - 12, py - 7, 5, 6); ctx.strokeRect(px - 12, py - 7, 5, 6);
+            ctx.fillRect(px + 7, py - 7, 5, 6); ctx.strokeRect(px + 7, py - 7, 5, 6);
+          } else {
+            ctx.fillStyle = '#DE2626'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.1;
+            ctx.fillRect(px - 8, py - 6, 16, 13); ctx.strokeRect(px - 8, py - 6, 16, 13);
+            ctx.fillStyle = '#000000'; ctx.fillRect(px - 5.5, py - 4.5, 11, 7);
+            ctx.fillStyle = '#DE2626';
+            ctx.beginPath(); ctx.moveTo(px, py - 4); ctx.lineTo(px + 4, py - 1); ctx.lineTo(px, py + 2); ctx.lineTo(px - 4, py - 1); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#FFFFFF'; ctx.fillRect(px - 1, py - 2, 2, 2);
+            ctx.fillStyle = '#DE2626'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 0.9;
+            ctx.beginPath(); ctx.moveTo(px - 15, py - 10); ctx.lineTo(px - 7, py - 7); ctx.lineTo(px - 7, py - 1); ctx.lineTo(px - 12.5, py - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(px + 15, py - 10); ctx.lineTo(px + 7, py - 7); ctx.lineTo(px + 7, py - 1); ctx.lineTo(px + 12.5, py - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#DE2626'; ctx.fillRect(px - 8, py - 15, 16, 2.2);
+          }
+        }
       } else {
-        ctx.fillStyle = '#1e1e2d'; ctx.fillRect(px - 9, py - 10, 18, 20);
-        ctx.fillStyle = '#DE2626'; ctx.fillRect(px - 9, py + 1, 18, 3);
-        ctx.fillStyle = '#f87171';
+        ctx.fillStyle = pHurt ? '#FFFFFF' : (aTier >= 3 ? '#DE2626' : '#000000');
+        ctx.fillRect(px - 9, py - 10, 18, 20);
+        ctx.strokeStyle = aTier === 2 ? '#DE2626' : '#FFFFFF'; ctx.lineWidth = 1; ctx.strokeRect(px - 9, py - 10, 18, 20);
+        ctx.fillStyle = '#000000'; ctx.fillRect(px - 9, py + 1, 18, 3);
+        const cw = aTier === 4 ? 10 : aTier === 3 ? 8 : aTier === 2 ? 6 : 4;
+        ctx.fillStyle = '#DE2626'; ctx.fillRect(px - cw / 2, py + 1, cw, 3);
+        ctx.fillStyle = '#DE2626';
         if (playerFacing === 'DOWN') { ctx.fillRect(px - 5, py - 7, 3, 3); ctx.fillRect(px + 2, py - 7, 3, 3); }
         else if (playerFacing === 'LEFT') ctx.fillRect(px - 6, py - 7, 3, 3);
         else if (playerFacing === 'RIGHT') ctx.fillRect(px + 3, py - 7, 3, 3);
@@ -1766,7 +2010,11 @@
       ctx.fillStyle = '#09090b'; ctx.fillRect(0, canvas.height - 22, canvas.width, 22);
       ctx.fillStyle = '#DE2626'; ctx.font = '10px monospace';
       const secHex = (((Math.min(7, py >> 9)) << 3) | Math.min(7, px >> 9)).toString(16).toUpperCase().padStart(2, '0');
-      const label = currentLevelSlug === 'overworld_grid' ? `CORRUPTED HYRULE SEC 0x${secHex}` : currentLevelSlug.toUpperCase();
+      const label = currentLevelSlug === 'overworld_grid'
+        ? `CORRUPTED HYRULE SEC 0x${secHex}`
+        : isOverworldLevel(currentLevelSlug)
+        ? `${getWorldShortLabel(currentLevelSlug)} · EMPTY SEC 0x${secHex}`
+        : currentLevelSlug.toUpperCase();
       ctx.fillText(`${label} | XY:(${Math.round(px)},${Math.round(py)})`, 12, canvas.height - 7);
     }
 

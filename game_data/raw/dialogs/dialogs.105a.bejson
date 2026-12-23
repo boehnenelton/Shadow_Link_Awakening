@@ -135,8 +135,8 @@
       "CINEMATIC_BANNER",
       "dlg_awakening_01_dark",
       "dark_01",
-      "[{\"id\": \"dark_01\", \"speaker\": \"GANON'S VOICE\", \"speaker_badge_hex\": \"#DE2626\", \"text\": \"...Feel that tremor across the Sacred Realm? A golden light pierces the Dark World sky...\", \"speed_ms\": 26, \"next_node\": \"dark_02\"}, {\"id\": \"dark_02\", \"speaker\": \"GANON'S VOICE\", \"speaker_badge_hex\": \"#DE2626\", \"text\": \"In another reality, a boy in green has just pulled the Master Sword—tearing a scar between worlds. Open your eyes, my Executioner.\", \"speed_ms\": 24, \"next_node\": null}]",
-      "2026-12-11T17:50:00Z"
+      "[{\"id\": \"dark_01\", \"speaker\": \"GANON'S VOICE\", \"speaker_badge_hex\": \"#DE2626\", \"text\": \"...Feel that tremor across the Sacred Realm? Four timeline scars are bleeding into the Dark World sky...\", \"speed_ms\": 26, \"next_node\": \"dark_02\"}, {\"id\": \"dark_02\", \"speaker\": \"GANON'S VOICE\", \"speaker_badge_hex\": \"#DE2626\", \"text\": \"In other realities, the Spirit of the Hero keeps drawing the Master Sword. Open your eyes, my Executioner—your hunt begins.\", \"speed_ms\": 24, \"next_node\": null}]",
+      "2026-12-21T01:54:00Z"
     ],
     [
       "dlg-0001-4000-8000-000000000022",
@@ -144,8 +144,8 @@
       "STANDARD_BOX",
       "dlg_awakening_02_bed",
       "bed_01",
-      "[{\"id\": \"bed_01\", \"speaker\": \"GANON'S VOICE\", \"speaker_badge_hex\": \"#DE2626\", \"text\": \"A warm cottage? A Hero waking softly in his bed...? A stolen echo bleeding through the temporal scar!\", \"speed_ms\": 24, \"next_node\": \"bed_02\"}, {\"id\": \"bed_02\", \"speaker\": \"GANON'S VOICE\", \"speaker_badge_hex\": \"#DE2626\", \"text\": \"SHATTER THAT LIE! You are no chosen child of light—you are my malice made flesh!\", \"speed_ms\": 18, \"next_node\": null}]",
-      "2026-12-11T17:50:00Z"
+      "[{\"id\": \"bed_01\", \"speaker\": \"GANON'S VOICE\", \"speaker_badge_hex\": \"#DE2626\", \"text\": \"A warm cottage? A Hero waking softly in his bed...? A stolen echo bleeding through the timeline scar!\", \"speed_ms\": 24, \"next_node\": \"bed_02\"}, {\"id\": \"bed_02\", \"speaker\": \"GANON'S VOICE\", \"speaker_badge_hex\": \"#DE2626\", \"text\": \"SHATTER THAT LIE! You are no chosen child of light—you are Ganon's malice made flesh!\", \"speed_ms\": 18, \"next_node\": null}]",
+      "2026-12-21T01:54:00Z"
     ],
     [
       "dlg-0001-4000-8000-000000000023",
@@ -153,8 +153,8 @@
       "STANDARD_BOX",
       "dlg_awakening_03_pentagram",
       "pent_01",
-      "[{\"id\": \"pent_01\", \"speaker\": \"GANON'S ECHO\", \"speaker_badge_hex\": \"#DE2626\", \"text\": \"This world is already mine—a silent, corrupted Hyrule where no opposition remains. Yet across other timelines, the Spirit of the Hero keeps returning.\", \"speed_ms\": 22, \"next_node\": \"pent_02\"}, {\"id\": \"pent_02\", \"speaker\": \"GANON'S ECHO\", \"speaker_badge_hex\": \"#DE2626\", \"text\": \"Rise from the summoning circle, Shadow Link. Step outside and march EAST to Ganon's Tower—I summon you to the Chamber of Rifts for your full briefing.\", \"speed_ms\": 22, \"next_node\": null}]",
-      "2026-12-11T17:55:00Z"
+      "[{\"id\": \"pent_01\", \"speaker\": \"GANON'S ECHO\", \"speaker_badge_hex\": \"#DE2626\", \"text\": \"Claim their Master Swords and drive them into the pedestals of Ganon's Tower—that is how we sever the Hero's cycle forever. Yet even here, stubborn light still lingers.\", \"speed_ms\": 22, \"next_node\": \"pent_02\"}, {\"id\": \"pent_02\", \"speaker\": \"GANON'S ECHO\", \"speaker_badge_hex\": \"#DE2626\", \"text\": \"Step south out of Shadow Cave into Overworld Sector 0x1B. Northeast of the exit stands the ruined Shadow Sanctuary, haunted by Fallen Hylians—ghostly spirits of my past victims—and the Priest of the Last Light.\", \"speed_ms\": 22, \"next_node\": \"pent_03\"}, {\"id\": \"pent_03\", \"speaker\": \"GANON'S ECHO\", \"speaker_badge_hex\": \"#DE2626\", \"text\": \"Rise from the summoning circle, Shadow Link. Purge the Shadow Sanctuary, seize the Blood Crest Key and your starter gear, then march on the Citadel and Ganon's Tower.\", \"speed_ms\": 22, \"next_node\": null}]",
+      "2026-12-21T01:54:00Z"
     ],
     [
       "dlg-0001-4000-8000-000000000030",
@@ -236,6 +236,15 @@
       "dvfx_1",
       "[{\"id\": \"dvfx_1\", \"speaker\": \"CINEMATIC FX DEMO\", \"speaker_badge_hex\": \"#f59e0b\", \"on_enter_vfx\": \"vfx_dialog_thunder_omen\", \"text\": \"THUNDER OMEN: Dialog nodes can launch reusable storm & lightning strikes on entry via on_enter_vfx.\", \"speed_ms\": 18, \"next_node\": \"dvfx_2\"}, {\"id\": \"dvfx_2\", \"speaker\": \"CINEMATIC FX DEMO\", \"speaker_badge_hex\": \"#DE2626\", \"on_enter_vfx\": \"vfx_dialog_shockwave\", \"text\": \"MALICE SHOCKWAVE: Any dialog beat or event trigger can fire expanding shockwaves, embers, and crimson vignettes.\", \"speed_ms\": 18, \"next_node\": \"dvfx_3\"}, {\"id\": \"dvfx_3\", \"speaker\": \"CINEMATIC FX DEMO\", \"speaker_badge_hex\": \"#a855f7\", \"on_enter_vfx\": \"vfx_dialog_dream_mist\", \"text\": \"ETHEREAL MIST: Timed atmospheric presets fade cleanly when finished. What next?\", \"speed_ms\": 18, \"choices\": [{\"label\": \"Clear VFX & Exit\", \"next_node\": null, \"effects\": [{\"op\": \"CLEAR_VFX\"}]}, {\"label\": \"Let Mist Drift & Fade (6s)\", \"next_node\": null, \"effects\": []}]}]",
       "2026-12-18T11:30:00Z"
+    ],
+    [
+      "dlg-0001-4000-8000-000000000039",
+      "DialogGraph",
+      "CHOICE_PROMPT",
+      "dlg_portal_confirm",
+      "portal_confirm_01",
+      "[{\"id\": \"portal_confirm_01\", \"speaker\": \"DIMENSIONAL RIFT\", \"speaker_badge_hex\": \"#DE2626\", \"text\": \"Step through the dimensional rift to {portal_target_title}?\", \"speed_ms\": 6, \"choices\": [{\"label\": \"Enter Rift\", \"next_node\": null, \"effects\": [{\"op\": \"WARP_PORTAL\"}]}, {\"label\": \"Cancel\", \"next_node\": null, \"effects\": []}]}]",
+      "2026-12-23T03:00:00Z"
     ]
   ]
 }

@@ -35,7 +35,11 @@ export class WorldStateManager {
   }
 
   setCallbacks(cb) {
-    this.callbacks = cb || {};
+    this.callbacks = { ...this.callbacks, ...(cb || {}) };
+  }
+
+  setOnWarpPortal(cb) {
+    this.callbacks.onWarpPortal = cb;
   }
 
   getStateVersion() {
@@ -330,6 +334,9 @@ export class WorldStateManager {
         break;
       case 'CLEAR_VFX':
         if (this.callbacks.onClearVfx) this.callbacks.onClearVfx();
+        break;
+      case 'WARP_PORTAL':
+        if (this.callbacks.onWarpPortal) this.callbacks.onWarpPortal(effect.portal_slug);
         break;
     }
     if (ctx) {

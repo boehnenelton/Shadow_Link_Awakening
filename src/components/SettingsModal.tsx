@@ -336,8 +336,8 @@ export const SettingsModal: React.FC<Props> = ({
                     </button>
                   </div>
                   <div className="pt-1 border-t border-white/10">
-                    <div className="text-[9px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">
-                      DIMENSION MAPS (PORTALS DISABLED)
+                    <div className="text-[9px] font-bold text-zinc-400 uppercase tracking-wider mb-1.5">
+                      DIMENSION MAPS ({bejsonEngine.getOverworldMapList().filter(m => m.dimensionIndex > 0 && m.enabled).length}/4 PORTALS ACTIVE)
                     </div>
                     <div className="grid grid-cols-4 gap-1.5">
                       {bejsonEngine.getOverworldMapList().filter(m => m.dimensionIndex > 0).map(dim => (
@@ -349,8 +349,8 @@ export const SettingsModal: React.FC<Props> = ({
                             bejsonEngine.dialogEngine.close();
                             bejsonEngine.cutsceneVM.resetSession();
                             bejsonEngine.currentLevelSlug = dim.slug;
-                            bejsonEngine.playerX = 2048;
-                            bejsonEngine.playerY = 2048;
+                            bejsonEngine.playerX = 2304;
+                            bejsonEngine.playerY = 2304;
                             spatialWorldEngine.activeDomain = 'OVERWORLD';
                             bejsonEngine.cutsceneVM.notifyLevelChanged(dim.slug);
                             setDebugStatusMsg(`WARPED -> ${dim.shortLabel}`);

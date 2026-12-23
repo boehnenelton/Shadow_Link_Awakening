@@ -315,6 +315,37 @@ export class BejsonGamingEngine {
     };
   }
 
+  getOverworldSectorMeta(sectorId, levelSlug = 'overworld_grid') {
+    if (levelSlug === 'overworld_grid' && sectorId === 0x38) {
+      return {
+        sectorId: 0x38,
+        title: 'SW Citadel Exterior',
+        biomeSlug: 'citadel_grounds',
+        ambientColorHex: '#1f0d12',
+        isPopulated: true
+      };
+    }
+    const cache = this.ensureOverworldSectorMapCache(levelSlug);
+    const sec = cache.get(sectorId);
+    if (!sec) return null;
+
+    let ambientColorHex = '#0a1a0f';
+    const bDoc = this.documents.get('biomes');
+    if (bDoc && Array.isArray(bDoc.Values)) {
+      const bRow = bDoc.Values.find(r => String(bejsonCore.getFieldValue('biomes', r, 'biome_slug_code') || '').trim() === sec.biomeSlug);
+      if (bRow) {
+        ambientColorHex = String(bejsonCore.getFieldValue('biomes', bRow, 'biome_ambient_color_hex') || '#0a1a0f').trim();
+      }
+    }
+    return {
+      sectorId,
+      title: sec.title,
+      biomeSlug: sec.biomeSlug,
+      ambientColorHex,
+      isPopulated: true
+    };
+  }
+
   getDocument(docKey) {
     return this.documents.get(docKey);
   }
@@ -337,14 +368,48 @@ export class BejsonGamingEngine {
       biomeUuid: bejsonCore.getFieldValue('levels', row, 'lvl_biome_uuid_fk'),
       bgmTrack: bejsonCore.getFieldValue('levels', row, 'lvl_bgm_track_slug_code') || 'ganon_theme',
       victoryType: bejsonCore.getFieldValue('levels', row, 'lvl_victory_condition_type'),
-      isEnabled: bejsonCore.getFieldValue('levels', row, 'lvl_is_enabled_flag') !== false
+      victoryPayloadJson: bejsonCore.getFieldValue('levels', row, 'lvl_victory_condition_payload_json')
     }));
+  }
+
+  isOverworldLevel(levelSlug) {
+    return ['overworld_grid', 'dim_oot_overworld', 'dim_ww_overworld', 'dim_alttp_overworld', 'dim_tp_overworld'].includes(levelSlug);
+  }
+
+  getOverworldMapList() {
+    const levels = this.getLevels();
+    const order = [
+      { slug: 'overworld_grid', shortLabel: 'HOME', dimensionIndex: 0, fallbackTitle: '[HOME WORLD] Corrupted Hyrule (Dark World)' },
+      { slug: 'dim_oot_overworld', shortLabel: 'W1: OoT', dimensionIndex: 1, fallbackTitle: '[WORLD 1] Era of the Hero of Time (Ocarina of Time)' },
+      { slug: 'dim_ww_overworld', shortLabel: 'W2: WW', dimensionIndex: 2, fallbackTitle: '[WORLD 2] The Great Sea (The Wind Waker)' },
+      { slug: 'dim_alttp_overworld', shortLabel: 'W3: ALttP', dimensionIndex: 3, fallbackTitle: '[WORLD 3] The Golden Land (A Link to the Past)' },
+      { slug: 'dim_tp_overworld', shortLabel: 'W4: TP', dimensionIndex: 4, fallbackTitle: '[WORLD 4] The Twilight Era (Twilight Princess)' }
+    ];
+    return order.map(entry => {
+      const found = levels.find(l => l.slug === entry.slug);
+      return {
+        slug: entry.slug,
+        shortLabel: entry.shortLabel,
+        title: (found && found.title) || entry.fallbackTitle,
+        dimensionIndex: entry.dimensionIndex,
+        enabled: this.isLevelEnabled(entry.slug)
+      };
+    });
   }
 
   isLevelEnabled(slug) {
     const lvl = this.getLevels().find(l => l.slug === slug);
     if (!lvl) return false;
-    return lvl.isEnabled !== false && lvl.victoryType !== 'DIMENSION_DISABLED';
+    if (lvl.victoryType === 'DIMENSION_DISABLED') return false;
+    if (lvl.victoryPayloadJson) {
+      try {
+        const parsed = JSON.parse(String(lvl.victoryPayloadJson));
+        if (parsed && (parsed.enabled === false || parsed.portal_enabled === false)) {
+          return false;
+        }
+      } catch (_err) { /* ignore malformed payload */ }
+    }
+    return true;
   }
 
   getLevelBySlug(slug) {
@@ -387,24 +452,28 @@ export class BejsonGamingEngine {
 
   getPortalsForLevel(levelSlug) {
     const doc = this.documents.get('portals');
-    const lvl = this.getLevels().find(l => l.slug === levelSlug);
+    const levels = this.getLevels();
+    const lvl = levels.find(l => l.slug === levelSlug);
     if (!doc || !lvl || !Array.isArray(doc.Values)) return [];
 
     return doc.Values
       .filter(row => {
-        const srcUuid = bejsonCore.getFieldValue('portals', row, 'prtl_source_lvl_uuid_fk');
-        const activeFlag = bejsonCore.getFieldValue('portals', row, 'prtl_is_active_flag');
-        return srcUuid === lvl.uuid && activeFlag !== false;
+        const srcUuid = bejsonCore.getFieldValue('portals', row, 'port_source_lvl_uuid_fk');
+        if (srcUuid !== lvl.uuid) return false;
+        const tgtUuid = bejsonCore.getFieldValue('portals', row, 'port_target_lvl_uuid_fk');
+        const targetLvl = levels.find(l => l.uuid === tgtUuid);
+        return targetLvl ? this.isLevelEnabled(targetLvl.slug) : false;
       })
       .map(row => ({
-        uuid: bejsonCore.getFieldValue('portals', row, 'prtl_uuid'),
-        slug: bejsonCore.getFieldValue('portals', row, 'prtl_slug_code'),
-        sourceTileX: Number(bejsonCore.getFieldValue('portals', row, 'prtl_source_tile_x_index')) || 0,
-        sourceTileY: Number(bejsonCore.getFieldValue('portals', row, 'prtl_source_tile_y_index')) || 0,
-        targetLevelUuid: bejsonCore.getFieldValue('portals', row, 'prtl_target_lvl_uuid_fk'),
-        targetSpawnX: Number(bejsonCore.getFieldValue('portals', row, 'prtl_target_spawn_tile_x_index')) || 0,
-        targetSpawnY: Number(bejsonCore.getFieldValue('portals', row, 'prtl_target_spawn_tile_y_index')) || 0,
-        isActive: bejsonCore.getFieldValue('portals', row, 'prtl_is_active_flag') !== false
+        uuid: bejsonCore.getFieldValue('portals', row, 'port_uuid'),
+        triggerType: bejsonCore.getFieldValue('portals', row, 'port_transition_trigger_type'),
+        slug: bejsonCore.getFieldValue('portals', row, 'port_slug_code'),
+        sourceTileX: Number(bejsonCore.getFieldValue('portals', row, 'port_source_tile_coord_x_index')) || 0,
+        sourceTileY: Number(bejsonCore.getFieldValue('portals', row, 'port_source_tile_coord_y_index')) || 0,
+        targetLevelUuid: bejsonCore.getFieldValue('portals', row, 'port_target_lvl_uuid_fk'),
+        targetSpawnX: Number(bejsonCore.getFieldValue('portals', row, 'port_target_spawn_coord_x_index')) || 0,
+        targetSpawnY: Number(bejsonCore.getFieldValue('portals', row, 'port_target_spawn_coord_y_index')) || 0,
+        isActive: true
       }));
   }
 

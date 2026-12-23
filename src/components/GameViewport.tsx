@@ -117,6 +117,7 @@ export const GameViewport: React.FC<Props> = ({
   const lastOverworldSectorRef = useRef<number>(-1);
   const lastSyncedLevelSlugRef = useRef<string>('');
   const sectorBannerRef = useRef<SectorBannerState | null>(null);
+  const portalCooldownRef = useRef<number>(0);
 
   const pushCombatPopup = useCallback((x: number, y: number, text: string, color: string = '#ffffff', duration: number = 42) => {
     combatPopupsRef.current.push({ x, y, text, color, timer: duration, maxTimer: duration });
@@ -778,14 +779,61 @@ export const GameViewport: React.FC<Props> = ({
     }
   }, []);
 
-  // Context Action A-Button (DO Window + BEJSON 105a Conditional ON_INTERACT Triggers)
+  // Reusable Portal Transition Executor (shared by STEP_ON_TILE thresholds and confirmed INTERACT_DOOR rifts)
+  const executePortalTransition = useCallback(
+    (port: { targetLvlUuid: string; targetX: number; targetY: number }) => {
+      const allLevels = bejsonEngine.getLevels();
+      const targetLvl = allLevels.find(l => l.uuid === port.targetLvlUuid);
+      const px = bejsonEngine.playerX;
+      const py = bejsonEngine.playerY;
+      if (bejsonEngine.currentLevelSlug === 'overworld_grid' && targetLvl?.slug === 'shadow_cave') {
+        spatialWorldEngine.enterShadowCaveFromOverworld(px, py);
+      } else if (bejsonEngine.currentLevelSlug === 'shadow_cave' && targetLvl?.slug === 'overworld_grid') {
+        spatialWorldEngine.exitShadowCaveToOverworld();
+      } else if (targetLvl && bejsonEngine.isOverworldLevel(targetLvl.slug)) {
+        spatialWorldEngine.activeDomain = 'OVERWORLD';
+      } else if (targetLvl && (targetLvl.slug === 'ganons_tower' || targetLvl.slug === 'shadow_cave')) {
+        spatialWorldEngine.activeDomain = 'UNDERWORLD';
+      }
+      bejsonEngine.switchLevelByUuid(port.targetLvlUuid, port.targetX, port.targetY);
+      otherProjectilesRef.current = [];
+      portalCooldownRef.current = 45;
+      bejsonEngine.cutsceneVM.notifyLevelChanged(bejsonEngine.currentLevelSlug);
+      syncEnemiesForLevel(bejsonEngine.currentLevelSlug);
+      syncPropsForLevel(bejsonEngine.currentLevelSlug);
+      soundEngine.playChimeSFX();
+      screenEffects.triggerFlash('#FFFFFF', 0.28, 0.16);
+    },
+    [syncEnemiesForLevel, syncPropsForLevel]
+  );
+
+  // Register BEJSON WARP_PORTAL confirmation effect callback
+  useEffect(() => {
+    bejsonEngine.worldState.setOnWarpPortal((portalSlug?: string) => {
+      const slug = portalSlug || String(bejsonEngine.worldState.getVar('pending_portal_slug', '') || '');
+      if (!slug) return;
+      const portals = bejsonEngine.getPortalsForLevel(bejsonEngine.currentLevelSlug);
+      const targetPort = portals.find(p => p.slug === slug);
+      bejsonEngine.worldState.setVar('pending_portal_slug', '');
+      if (targetPort) {
+        executePortalTransition(targetPort);
+      }
+    });
+    return () => {
+      bejsonEngine.worldState.setOnWarpPortal(undefined);
+    };
+  }, [executePortalTransition]);
+
+  // Context Action A-Button (DO Window + BEJSON 105a Conditional ON_INTERACT Triggers + INTERACT_DOOR Portals)
   const executeInteract = useCallback(() => {
-    // 1. If a BEJSON dialog graph is open, A/E advances it seamlessly on mobile & desktop
+    // 1. If a BEJSON dialog graph is open without choices, A/E advances it seamlessly
     if (bejsonEngine.dialogEngine.isOpen()) {
-      bejsonEngine.dialogEngine.advance(
-        bejsonEngine.worldState,
-        bejsonEngine.getEvalContext(shadowEngine.rupees)
-      );
+      const evalCtx = bejsonEngine.getEvalContext(shadowEngine.rupees);
+      const snap = bejsonEngine.dialogEngine.getSnapshot(bejsonEngine.worldState, evalCtx);
+      if (snap && snap.choices.length > 0) {
+        return;
+      }
+      bejsonEngine.dialogEngine.advance(bejsonEngine.worldState, evalCtx);
       soundEngine.playChimeSFX();
       return;
     }
@@ -808,6 +856,28 @@ export const GameViewport: React.FC<Props> = ({
 
     const px = bejsonEngine.playerX;
     const py = bejsonEngine.playerY;
+
+    // 4. Check INTERACT_DOOR BEJSON Portals (walk-through rifts that prompt confirmation dialogue)
+    const tileUnitPx = 16;
+    const portals = bejsonEngine.getPortalsForLevel(bejsonEngine.currentLevelSlug);
+    const allLevels = bejsonEngine.getLevels();
+    for (const port of portals) {
+      if (port.triggerType !== 'INTERACT_DOOR') continue;
+      const portPxX = port.sourceX * tileUnitPx;
+      const portPxY = port.sourceY * tileUnitPx;
+      if (physicsEngine.checkAABBRaw(px - 10, py - 10, 20, 20, portPxX - 18, portPxY - 18, 36, 36)) {
+        const targetLvl = allLevels.find(l => l.uuid === port.targetLvlUuid);
+        bejsonEngine.worldState.setVar('pending_portal_slug', port.slug);
+        bejsonEngine.worldState.setVar('pending_portal_title', targetLvl?.title || port.slug);
+        bejsonEngine.dialogEngine.openDialog(
+          'dlg_portal_confirm',
+          bejsonEngine.worldState,
+          bejsonEngine.getEvalContext(shadowEngine.rupees)
+        );
+        soundEngine.playChimeSFX();
+        return;
+      }
+    }
 
     let interactedProp = false;
     propsRef.current = propsRef.current.map(prop => {
@@ -903,7 +973,8 @@ export const GameViewport: React.FC<Props> = ({
       if (key === 'y' || key === 'i') {
         executeYItem();
       }
-      if (key === 'e' || key === 'a' || e.key === ' ') {
+      if ((key === 'e' || e.key === ' ' || key === 'enter') && !wasDown) {
+        if (e.key === ' ') e.preventDefault();
         executeInteract();
       }
     };
@@ -1363,26 +1434,20 @@ export const GameViewport: React.FC<Props> = ({
         }
       }
 
-      // Check level transition portals (Shadow Cave <-> Empty 8x8 Overworld Grid)
-      const portals = bejsonEngine.getPortalsForLevel(bejsonEngine.currentLevelSlug);
-      portals.forEach(port => {
-        const portPxX = port.sourceX * tileUnitPx;
-        const portPxY = port.sourceY * tileUnitPx;
-        if (physicsEngine.checkAABBRaw(px - 10, py - 10, 20, 20, portPxX - 14, portPxY - 14, 28, 28)) {
-          if (bejsonEngine.currentLevelSlug === 'overworld_grid') {
-            spatialWorldEngine.enterShadowCaveFromOverworld(px, py);
-          } else if (bejsonEngine.currentLevelSlug === 'shadow_cave') {
-            spatialWorldEngine.exitShadowCaveToOverworld();
-          } else if (bejsonEngine.currentLevelSlug === 'ganons_tower') {
-            spatialWorldEngine.activeDomain = 'OVERWORLD';
+      // Check BEJSON level transition portals (only STEP_ON_TILE triggers automatically; INTERACT_DOOR rifts require Interact + Confirmation)
+      if (portalCooldownRef.current > 0) portalCooldownRef.current--;
+      if (portalCooldownRef.current <= 0) {
+        const portals = bejsonEngine.getPortalsForLevel(bejsonEngine.currentLevelSlug);
+        for (const port of portals) {
+          if (port.triggerType === 'INTERACT_DOOR') continue;
+          const portPxX = port.sourceX * tileUnitPx;
+          const portPxY = port.sourceY * tileUnitPx;
+          if (physicsEngine.checkAABBRaw(px - 10, py - 10, 20, 20, portPxX - 14, portPxY - 14, 28, 28)) {
+            executePortalTransition(port);
+            break;
           }
-          bejsonEngine.switchLevelByUuid(port.targetLvlUuid, port.targetX, port.targetY);
-          bejsonEngine.cutsceneVM.notifyLevelChanged(bejsonEngine.currentLevelSlug);
-          syncEnemiesForLevel(bejsonEngine.currentLevelSlug);
-          syncPropsForLevel(bejsonEngine.currentLevelSlug);
-          soundEngine.playChimeSFX();
         }
-      });
+      }
 
       // Update Other Projectiles
       otherProjectilesRef.current = otherProjectilesRef.current
@@ -1663,7 +1728,7 @@ export const GameViewport: React.FC<Props> = ({
     return () => {
       cancelAnimationFrame(animId);
     };
-  }, [syncEnemiesForLevel, onTriggerDialogue, executeSwordSlash, executeWhirlingBlade, handleItemPickup, buildCutsceneBridge, pushCombatPopup]);
+  }, [syncEnemiesForLevel, onTriggerDialogue, executeSwordSlash, executeWhirlingBlade, executePortalTransition, handleItemPickup, buildCutsceneBridge, pushCombatPopup]);
 
   const hasDialogOpen = Boolean(schemaDialog || activeDialogue);
 

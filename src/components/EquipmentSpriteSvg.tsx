@@ -84,46 +84,57 @@ export const EquipmentSpriteSvg: React.FC<EquipmentSpriteSvgProps> = ({
       <svg width={size} height={size} viewBox="0 0 24 24" style={{ opacity }} className="shrink-0">
         {tier === 1 && (
           <g>
-            {/* T1: Light Shadow Tunic */}
-            <path d="M7,4 L10,3 L12,5 L14,3 L17,4 L20,8 L17.5,10 L16.5,8.5 L16.5,20 L7.5,20 L7.5,8.5 L6.5,10 L4,8 Z" fill="#18181b" stroke="#71717a" strokeWidth="1" />
-            <rect x="7.5" y="13" width="9" height="2" fill="#3f3f46" />
-            <rect x="10.5" y="12.6" width="3" height="2.8" fill="#a1a1aa" />
+            {/* T1: Pure Black Shadow Tunic (Minimal #DE2626 Clasp) */}
+            <path d="M7,4 L10,3 L12,5 L14,3 L17,4 L20,8 L17.5,10 L16.5,8.5 L16.5,20 L7.5,20 L7.5,8.5 L6.5,10 L4,8 Z" fill="#000000" stroke="#ffffff" strokeWidth="1" />
+            <rect x="7.5" y="13" width="9" height="2" fill="#000000" stroke="#ffffff" strokeWidth="0.5" />
+            <rect x="10.8" y="12.7" width="2.4" height="2.6" fill="#DE2626" />
           </g>
         )}
         {tier === 2 && (
           <g>
-            {/* T2: Cobalt Chainmail Tunic */}
-            <path d="M6.5,4 L10,3 L12,5.2 L14,3 L17.5,4 L21,8 L18,10.5 L17,9 L17,20.5 L7,20.5 L7,9 L6,10.5 L3,8 Z" fill="#1d4ed8" stroke="#93c5fd" strokeWidth="1" />
-            <line x1="8.5" y1="8" x2="15.5" y2="8" stroke="#60a5fa" strokeWidth="0.8" strokeDasharray="1.5 1.5" />
-            <line x1="8.5" y1="10.5" x2="15.5" y2="10.5" stroke="#60a5fa" strokeWidth="0.8" strokeDasharray="1.5 1.5" />
-            <rect x="5" y="4.5" width="3.5" height="3" rx="1" fill="#475569" stroke="#e2e8f0" strokeWidth="0.7" />
-            <rect x="15.5" y="4.5" width="3.5" height="3" rx="1" fill="#475569" stroke="#e2e8f0" strokeWidth="0.7" />
-            <rect x="7" y="13.5" width="10" height="2.2" fill="#0f172a" />
-            <polygon points="12,12.5 13.8,14.6 12,16.7 10.2,14.6" fill="#e2e8f0" />
+            {/* T2: Blood-Trimmed Mail (Black Body + #DE2626 Trim, Pauldrons & Chest Chevron) */}
+            <path d="M6.5,4 L10,3 L12,5.2 L14,3 L17.5,4 L21,8 L18,10.5 L17,9 L17,20.5 L7,20.5 L7,9 L6,10.5 L3,8 Z" fill="#000000" stroke="#DE2626" strokeWidth="1.2" />
+            <line x1="8.5" y1="8.2" x2="15.5" y2="8.2" stroke="#DE2626" strokeWidth="1.2" />
+            <line x1="9" y1="10.6" x2="15" y2="10.6" stroke="#ffffff" strokeWidth="0.8" strokeDasharray="1.5 1.5" />
+            <rect x="4.8" y="4.4" width="3.7" height="3.2" rx="0.6" fill="#000000" stroke="#DE2626" strokeWidth="1" />
+            <rect x="15.5" y="4.4" width="3.7" height="3.2" rx="0.6" fill="#000000" stroke="#DE2626" strokeWidth="1" />
+            <rect x="6.2" y="5.6" width="1" height="1" fill="#ffffff" />
+            <rect x="16.8" y="5.6" width="1" height="1" fill="#ffffff" />
+            <rect x="7" y="13.5" width="10" height="2.2" fill="#000000" stroke="#ffffff" strokeWidth="0.5" />
+            <polygon points="12,12.4 14,14.6 12,16.8 10,14.6" fill="#DE2626" stroke="#ffffff" strokeWidth="0.5" />
           </g>
         )}
         {tier === 3 && (
           <g>
-            {/* T3: Crimson Blood Plate Mail */}
-            <path d="M6,4 L10,2.8 L12,5.5 L14,2.8 L18,4 L21.5,8 L18.5,11 L17,9.5 L17.5,21 L6.5,21 L7,9.5 L5.5,11 L2.5,8 Z" fill="#991b1b" stroke="#DE2626" strokeWidth="1.1" />
-            <polygon points="4,4 8.5,4.8 7.5,8.5 3,7.5" fill="#18181b" stroke="#f87171" strokeWidth="0.8" />
-            <polygon points="20,4 15.5,4.8 16.5,8.5 21,7.5" fill="#18181b" stroke="#f87171" strokeWidth="0.8" />
-            <polygon points="9,6.5 15,6.5 14,12 12,13.5 10,12" fill="#27272a" stroke="#fca5a5" strokeWidth="0.7" />
-            <rect x="6.5" y="14" width="11" height="2.4" fill="#09090b" />
-            <rect x="10" y="13.5" width="4" height="3.2" fill="#DE2626" stroke="#ffffff" strokeWidth="0.5" />
+            {/* T3: Crimson Blood Mail (Dominant #DE2626 Body + Black Cuirass + Flared #DE2626 Pauldrons) */}
+            <path d="M6,4 L10,2.8 L12,5.5 L14,2.8 L18,4 L21.5,8 L18.5,11 L17,9.5 L17.5,21 L6.5,21 L7,9.5 L5.5,11 L2.5,8 Z" fill="#DE2626" stroke="#ffffff" strokeWidth="1.1" />
+            <polygon points="3.5,4 8.5,4.8 7.5,8.6 2.8,7.6" fill="#DE2626" stroke="#000000" strokeWidth="0.9" />
+            <polygon points="20.5,4 15.5,4.8 16.5,8.6 21.2,7.6" fill="#DE2626" stroke="#000000" strokeWidth="0.9" />
+            <line x1="4.4" y1="5.2" x2="7.2" y2="5.6" stroke="#ffffff" strokeWidth="0.8" />
+            <line x1="19.6" y1="5.2" x2="16.8" y2="5.6" stroke="#ffffff" strokeWidth="0.8" />
+            <polygon points="9,6.5 15,6.5 14,12 12,13.5 10,12" fill="#000000" stroke="#ffffff" strokeWidth="0.8" />
+            <polygon points="12,7.8 13.6,10 12,12 10.4,10" fill="#DE2626" />
+            <rect x="6.5" y="14" width="11" height="2.4" fill="#000000" />
+            <rect x="9.5" y="13.4" width="5" height="3.4" fill="#DE2626" stroke="#ffffff" strokeWidth="0.6" />
           </g>
         )}
         {tier === 4 && (
           <g>
-            {/* T4: Void Sovereign Spiked Armor */}
-            <path d="M5.5,4.5 L9.5,2.5 L12,5.5 L14.5,2.5 L18.5,4.5 L21.5,7.5 L18.5,11 L17.5,10 L18.5,21.5 L14,20.5 L12,22 L10,20.5 L5.5,21.5 L6.5,10 L5.5,11 L2.5,7.5 Z" fill="#2e1065" stroke="#a78bfa" strokeWidth="1" />
-            {/* Spiked Demon Pauldrons */}
-            <polygon points="1.5,6.5 4.5,3 9,5.2 7.5,9 3,9" fill="#09090b" stroke="#DE2626" strokeWidth="0.9" />
-            <polygon points="22.5,6.5 19.5,3 15,5.2 16.5,9 21,9" fill="#09090b" stroke="#DE2626" strokeWidth="0.9" />
-            {/* Ribbed Plate & Malice Core */}
-            <polygon points="8.5,6.2 15.5,6.2 14.2,13 12,14.5 9.8,13" fill="#09090b" stroke="#DE2626" strokeWidth="0.8" />
-            <polygon points="12,7.5 13.6,10 12,12.2 10.4,10" fill="#DE2626" stroke="#ffffff" strokeWidth="0.5" />
-            <rect x="6.2" y="14.5" width="11.6" height="2.4" fill="#09090b" stroke="#DE2626" strokeWidth="0.6" />
+            {/* T4: Crimson Sovereign Plate (Maximum #DE2626 Saturation + Spiked #DE2626 Demon Pauldrons + White Rim) */}
+            <path d="M5.5,4.5 L9.5,2.5 L12,5.5 L14.5,2.5 L18.5,4.5 L21.5,7.5 L18.5,11 L17.5,10 L18.5,21.5 L14,20.5 L12,22 L10,20.5 L5.5,21.5 L6.5,10 L5.5,11 L2.5,7.5 Z" fill="#DE2626" stroke="#ffffff" strokeWidth="1.2" />
+            {/* Massive Spiked #DE2626 Demon Pauldrons */}
+            <polygon points="1,6.2 4.4,2.4 9.2,5.2 7.6,9.2 2.6,9.2" fill="#DE2626" stroke="#ffffff" strokeWidth="1" />
+            <polygon points="23,6.2 19.6,2.4 14.8,5.2 16.4,9.2 21.4,9.2" fill="#DE2626" stroke="#ffffff" strokeWidth="1" />
+            <polygon points="4.2,5.6 6.8,6.2 6.2,7.8 3.8,7.4" fill="#000000" />
+            <polygon points="19.8,5.6 17.2,6.2 17.8,7.8 20.2,7.4" fill="#000000" />
+            {/* Ribbed Black Frame + Blazing #DE2626 Malice Core */}
+            <polygon points="8.5,6.2 15.5,6.2 14.2,13 12,14.5 9.8,13" fill="#000000" stroke="#ffffff" strokeWidth="0.9" />
+            <polygon points="12,7 14.2,10 12,12.8 9.8,10" fill="#DE2626" stroke="#ffffff" strokeWidth="0.6" />
+            <rect x="11.3" y="9.3" width="1.4" height="1.4" fill="#ffffff" />
+            {/* Sovereign Belt & Wide #DE2626 Crest */}
+            <rect x="6" y="14.5" width="12" height="2.6" fill="#000000" />
+            <rect x="8.8" y="14" width="6.4" height="3.6" fill="#DE2626" stroke="#ffffff" strokeWidth="0.7" />
+            <rect x="11.3" y="15.1" width="1.4" height="1.4" fill="#ffffff" />
           </g>
         )}
       </svg>

@@ -469,8 +469,8 @@ export const SubScreenOverlay: React.FC<Props> = ({
                         </h2>
                       </div>
                       <div className="flex items-center gap-1.5 text-[8.5px] font-bold tabular-nums leading-none">
-                        <span className="text-red-400">ATK {totalAtk}</span>
-                        <span className="text-emerald-400">DEF {totalDef}</span>
+                        <span className="text-[#DE2626]">ATK {totalAtk}</span>
+                        <span className="text-white">DEF <span className="text-[#DE2626]">{totalDef}</span></span>
                         <span className="text-sky-400 flex items-center gap-0.5">
                           <Shield className="w-2.5 h-2.5" />
                           {blockPct}%
@@ -500,25 +500,42 @@ export const SubScreenOverlay: React.FC<Props> = ({
                         <span className="text-[6.5px] font-bold text-zinc-400 uppercase leading-none mt-0.5">SWORD</span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundEngine.playChimeSFX();
-                          setSelectedGearSlot(prev => (prev === 'TUNIC' ? null : 'TUNIC'));
-                        }}
-                        className={`relative h-12 rounded border flex flex-col items-center justify-center cursor-pointer transition-colors ${
+                      {(() => {
+                        const armorTier = equippedTunic?.sortOrder ?? 1;
+                        const armorSlotTone =
                           selectedGearSlot === 'TUNIC'
-                            ? 'bg-emerald-950/50 border-emerald-500 ring-1 ring-white'
-                            : 'bg-black border-zinc-800 hover:border-zinc-500'
-                        }`}
-                        title={`${equippedTunic?.displayName ?? 'Shadow Tunic'} (LV.${equippedTunic?.sortOrder ?? 1})`}
-                      >
-                        <span className="absolute top-0.5 right-0.5 px-1 bg-emerald-600 text-white text-[6.5px] font-extrabold uppercase rounded-[2px] leading-tight tabular-nums">
-                          LV.{equippedTunic?.sortOrder ?? 1}
-                        </span>
-                        <EquipmentSpriteSvg category="TUNIC" tierOrder={equippedTunic?.sortOrder ?? 1} size={24} />
-                        <span className="text-[6.5px] font-bold text-zinc-400 uppercase leading-none mt-0.5">ARMOR</span>
-                      </button>
+                            ? 'bg-[#DE2626]/25 border-[#DE2626] ring-1 ring-white'
+                            : armorTier >= 4
+                            ? 'bg-[#DE2626]/20 border-[#DE2626] hover:border-white'
+                            : armorTier === 3
+                            ? 'bg-[#DE2626]/10 border-[#DE2626]/80 hover:border-white'
+                            : armorTier === 2
+                            ? 'bg-black border-[#DE2626]/50 hover:border-[#DE2626]'
+                            : 'bg-black border-white/30 hover:border-white';
+                        const armorBadgeTone =
+                          armorTier >= 3
+                            ? 'bg-[#DE2626] text-white'
+                            : armorTier === 2
+                            ? 'bg-black text-white border border-[#DE2626]'
+                            : 'bg-black text-white border border-white/50';
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundEngine.playChimeSFX();
+                              setSelectedGearSlot(prev => (prev === 'TUNIC' ? null : 'TUNIC'));
+                            }}
+                            className={`relative h-12 rounded border flex flex-col items-center justify-center cursor-pointer transition-colors ${armorSlotTone}`}
+                            title={`${equippedTunic?.displayName ?? 'Shadow Tunic'} (LV.${armorTier})`}
+                          >
+                            <span className={`absolute top-0.5 right-0.5 px-1 text-[6.5px] font-extrabold uppercase rounded-[2px] leading-tight tabular-nums ${armorBadgeTone}`}>
+                              LV.{armorTier}
+                            </span>
+                            <EquipmentSpriteSvg category="TUNIC" tierOrder={armorTier} size={24} />
+                            <span className={`text-[6.5px] font-bold uppercase leading-none mt-0.5 ${armorTier >= 3 ? 'text-white' : 'text-zinc-400'}`}>ARMOR</span>
+                          </button>
+                        );
+                      })()}
 
                       <button
                         type="button"

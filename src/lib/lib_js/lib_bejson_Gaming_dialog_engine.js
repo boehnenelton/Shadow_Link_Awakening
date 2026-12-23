@@ -199,7 +199,8 @@ export class BejsonDialogEngine {
       player_name: String(worldState.getVar('player_name', 'Shadow Link')),
       storyline: String(worldState.getStorylineStep()),
       rupees: String(ctx?.rupees ?? 0),
-      quest_title: tracked?.title || 'Unknown Quest'
+      quest_title: tracked?.title || 'Unknown Quest',
+      portal_target_title: String(worldState.getVar('pending_portal_title', 'Unknown Realm'))
     };
     return String(rawText || '').replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) =>
       tokens[k] !== undefined ? tokens[k] : `{${k}}`

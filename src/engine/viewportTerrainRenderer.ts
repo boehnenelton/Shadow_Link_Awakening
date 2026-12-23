@@ -653,6 +653,21 @@ export function renderTerrainPass(params: TerrainRenderParams): void {
             ctx.fillStyle = '#3b3446';
             ctx.fillRect(tx + 5, ty + 2, 3, 4);
           }
+        } else if (bejsonEngine.currentLevelSlug !== 'overworld_grid') {
+          ctx.fillStyle = altGrass ? '#12131b' : '#0d0e15';
+          ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+          ctx.lineWidth = 0.5;
+          ctx.strokeRect(tx + 0.5, ty + 0.5, tileUnitPx - 1, tileUnitPx - 1);
+          if (c % 8 === 0 && r % 8 === 0) {
+            ctx.fillStyle = 'rgba(222, 38, 38, 0.35)';
+            ctx.fillRect(tx + 7, ty + 7, 2, 2);
+          }
+          if (c % 32 === 0 || r % 32 === 0) {
+            ctx.strokeStyle = 'rgba(222, 38, 38, 0.24)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(tx, ty, tileUnitPx, tileUnitPx);
+          }
         } else {
           ctx.fillStyle = altGrass ? '#141019' : '#100d15';
           ctx.fillRect(tx, ty, tileUnitPx, tileUnitPx);
