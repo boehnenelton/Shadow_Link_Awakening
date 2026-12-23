@@ -1,0 +1,826 @@
+# 2D Zelda Dungeon Systems Report: Puzzles, Traps, Keys, Doors, Chests, Items, and Enemies
+
+**Primary Subject:** *The Legend of Zelda: A Link to the Past* (SNES, 1991/1992)  
+**Secondary Comparative Subjects:** *The Legend of Zelda* (NES/FDS, 1986/1987) and *The Legend of Zelda: The Minish Cap* (GBA, 2004)  
+**Scope:** Strictly in-dungeon gameplay systems—dungeon puzzles, traps and environmental hazards, keys, doors, chests, mid-dungeon items, and dungeon enemies/bosses—grounded in primary disassemblies, decompilations, Gigaleak development archives, and developer design interviews. Strictly limited to mechanical gameplay systems across these three 2D titles, excluding aesthetic or art-style-only commentary.
+
+## Cross-Title Dungeon Systems Architecture Matrix
+
+| Dungeon Subsystem | *A Link to the Past* (Primary Focus) | *The Legend of Zelda* (1986) | *The Minish Cap* (2004) |
+| :--- | :--- | :--- | :--- |
+| **Dungeon Count & Footprint** | 13 main dungeons across 296 procedural 2-layer rooms (`$A0`, 0–295) | 9 First Quest + 9 Second Quest dungeons packed jigsaw-style on 16×8 grids | 6 main dungeons (Deepwood Shrine through Dark Hyrule Castle) |
+| **Core Puzzle Primitives** | Floor switches (step/hold/pot-hidden), Red/Blue Crystal Switches, Star Pit Switches, timed 4-Torch sprints, Push-Blocks, Statue-Tongue & Floodgate Pull Levers, Multi-Floor Pit Drops, Cane of Somaria tracks | `$04CD` room triggers: kill-all shutters (`+$01`), ringleader (`+$02`), push-block door (`+$04`), push-block stairs (`+$05`), kill-all item+shutters (`+$07`), walk-through & bombable walls | Dual-scale Minish portals (`PL_MINISH`), rotating barrels, minecart track switches, Four Sword 2→3→4 clone pressure plates (`(coord & 0xfff0) | 8`), Gust Jar pulls, Cane of Pacci spring holes, Mole Mitts walls (`0x56`) |
+| **Trap & Hazard Engine** | 8-slot Overlord trap directors (`$0B00–$0B48`: Cannon Rooms, Metal Balls, Flying Tiles, Collapsing Bridges), Spike Floors, Guruguru Bars, Anti-Fairies, Laser Eyes, Bumpers, Conveyor Belts | Blade Traps (`$49`), Wallmasters (`$27`), fireball statues, Bubbles (sword disable), dark rooms | Spike rollers, pits (`PL_IN_HOLE`), conveyors (`PL_CONVEYOR_PUSHED`), scripted room rails (`RoomVars::entityRails[8]`) |
+| **Key Economy** | Small Keys (chests, pots/skulls, enemy drops) + **Big Key** (first Zelda to introduce Big Key for Big Chest & Boss Door) + Map + Compass | Small Keys (enemy drops, room clears, shops) + Magical Key (infinite) + Map + Compass | Small Keys + Big Key + Map + Compass + in-dungeon Pieces of Heart (first Zelda to embed Heart Pieces in dungeons) |
+| **Door Taxonomy** | Open archways, Small-Key doors, Big-Key/Boss doors, One-Way Shutters, Hold-Switch doors, Bombable walls, Multi-Entrance Pit Drops (Skull Woods), Warp Tiles | Open doors, Locked doors, Shutter doors, Bombable walls, Walk-through walls, Stairway cellars | Open doors, Small-Key doors, Big-Key doors, Shutter doors, Bombable walls, Minish-sized cracks/mouseholes (`minishSizedEntranceManager.c`), Blue Return Warps |
+| **Chest & Persistence Architecture** | Small Chests, Switch-Spawned Chests, Big Treasure Chest; persisted in `$7EF000[0x500]` with `+0xF00` backup mirrors (`0x5A5A` checksum) | Floor-drop room items (no chests); persisted per-room in `$0700–$07FE` (`+$01`–`+$08` passages, `+$10` item taken, `$C0` cleared) | Small Chests, Big Chests, optional Heart Piece chests; persisted in `SaveFile::dungeonKeys[0x10]`, `dungeonItems[0x10]`, `flags[0x200]` (4,096 bits) + `RoomVars::flags[52]` (416 local bits) |
+| **Enemy & Boss Systems** | 16-slot Sprite Pool (`$0D00–$0FA0`) + 16-slot Dungeon Sprite Cache (`$1D00–$1DF0`), 16-Class Damage Matrix (`0–15`), `$0FCD` auditory soldier AI, Overlord boss directors (`0x19` Armos Knights) | 12-slot SoA object table (`$00–$0B`), `$7C3F` Darknut opposing-facing shield block, `$052A`/`$0627` deterministic drop counters | 72-entity IWRAM pool (`gEntities`) + 32-manager EWRAM pool, `gustJarFlags`/`gustJarTolerance`, `COL_CLASS_PACCI_OBJ`, scripted boss arenas |
+
+## Part I: Dungeon Puzzles System
+
+Dungeon puzzles in 2D Zelda operate as **stateful spatial logic circuits**: player verbs (pushing, pulling, lifting, bombing, lighting, striking switches, dropping through floors, or changing scale/clone count) flip room-local or dungeon-wide flags that physically reconfigure doors, barriers, pits, bridges, and chests.
+
+### 1.1 *A Link to the Past* Dungeon Puzzle Taxonomy & Mechanics
+
+*A Link to the Past* introduced almost every canonical 2D Zelda dungeon puzzle primitive across its 296 procedural rooms (`$A0`), anchored by its dual-layer BG1/BG2 collision architecture (`$7F3000` upper plane, `$7F2000` lower plane, `$EE` elevation, `$EF` layer switch) ([ALttP RAM Map v6.2](https://github.com/mabako/LiveSplit.LinkToThePast/blob/master/notes/RAM_Map.txt); [GlitterBerri 1991 Staff Interview](https://glitterberri.com/a-link-to-the-past/the-men-who-made-zelda/)).
+
+#### 1.1.1 Floor Switches (Step-On, Hold-Down, and Pot/Skull-Hidden)
+Floor switches are the most frequent room-level state trigger in *A Link to the Past*, appearing in four distinct mechanical variants ([Hyrule Atlas ALttP](https://hyruleatlas.com/series/a-link-to-the-past/); [ALttP Quick Guide](https://www.scribd.com/document/808730329/Quick-Guide-The-Legend-of-Zelda-A-Link-to-the-Past-Walkthrough-Guide-GameFAQs)):
+1. **Latched Step-On Switch**: Stepping on the pressure plate permanently opens a shutter door or spawns a treasure chest for the current room visit (e.g., Eastern Palace entry room pot-switch and corridor switches).
+2. **Pot- or Skull-Concealed Switch**: Hidden underneath breakable pots or skulls (often surrounded by hazards such as Bubbles/Anti-Fairies or spike floors, as in Eastern Palace's Big Key room and Misery Mire's spike-floor Small Key chest). Forces environmental clearing and exploration of room corners.
+3. **Hold-Down Weight Switch (Statue / Block / Cane of Somaria)**: Stepping off the switch immediately closes the linked door. Players must drag a nearby statue onto the plate (e.g., Skull Woods / Palace of Darkness green statue room), push a block onto it, or spawn a **Cane of Somaria** block on top of it to keep the circuit closed while exiting ([Statue Floor Switch Mechanics](https://www.youtube.com/shorts/P-jLBmAI4q8)).
+4. **Resettable Switch Economy**: Leaving and re-entering a room resets unlatched skulls/pots and push-blocks (explicitly leveraged in multi-floor dungeons when resetting block puzzles without soft-locking).
+
+#### 1.1.2 Crystal Switches (Global Red/Blue Barrier State Machine)
+Introduced in Tower of Hera and escalated across Palace of Darkness, Ice Palace, and Misery Mire, **Crystal Switches** toggle a dungeon-wide binary state (`Blue` vs. `Red`/`Orange`) controlling raised and lowered floor pegs ([PrinceWatercress ALttP](https://princewatercress.blogspot.com/2020/05/princewatercress-plays-legend-of-zelda_22.html); [ALttP Quick Guide](https://www.scribd.com/document/808730329/Quick-Guide-The-Legend-of-Zelda-A-Link-to-the-Past-Walkthrough-Guide-GameFAQs)):
+- **Binary Inversion**: Striking a Crystal Switch flips all blue barrier pegs down and all red/orange pegs up (or vice versa).
+- **Standing-On-Peg Damage Rule**: Unlike *Link's Awakening* (which allows walking across raised pegs once standing on them), standing on a peg in *A Link to the Past* when it raises inflicts direct contact damage to Link—preventing players from cheesing barrier corridors by standing on a peg and toggling it remotely ([PrinceWatercress ALttP](https://princewatercress.blogspot.com/2020/05/princewatercress-plays-legend-of-zelda_22.html)).
+- **Remote & Delayed Triggering**: Crystal Switches respond to sword swings, **Boomerang** (Damage Class `0`), **Hookshot** (Class `7`), **Arrows** (Class `6`), and **Bombs** (Class `8`). Placing a bomb next to a switch, crossing to the far side of a barrier, and letting the fuse detonate turns a static barrier into a timed lock puzzle ([IGN ALttP Basics](https://www.ign.com/wikis/the-legend-of-zelda-a-link-to-the-past/Basics)).
+- **Cross-Floor State Persistence**: Because the Red/Blue state persists across room and floor transitions (e.g., setting the switch Blue on B6 in Ice Palace before climbing back to B5, or setting it Red/Blue across Misery Mire's wings), Crystal Switches link distant rooms into a single macro-puzzle.
+
+#### 1.1.3 Star Floor Switches & Multi-Floor Pit-Drop Puzzles
+Star Switches (gold six-point star floor tiles) dynamically swap **pit hole positions** across the room floor ([Hyrule Atlas ALttP](https://hyruleatlas.com/series/a-link-to-the-past/); [PrinceWatercress ALttP](https://princewatercress.blogspot.com/2020/05/princewatercress-plays-legend-of-zelda_22.html)):
+- **Vertical Spatial Alignment**: Because Underworld rooms share a uniform 512×512 coordinate grid across floors (`$A4`), activating a Star Switch on Floor N opens a pit directly above a fenced-off platform or Big Chest on Floor N−1 (e.g., Tower of Hera's Moon Pearl Big Chest, where Link hits the Star Switch near the spinning flames and drops from the northern edge of the pit).
+- **Edge-Tug Physics (`$5B`)**: Pit tiles apply a two-stage physics state (`$5B = 1` edge pull → `$5B = 2` fall, `$5D = 0x01` `HLDEMO`), requiring players to approach drop-in pits from the exact cardinal edge to land on narrow lower-floor ledges.
+
+#### 1.1.4 Timed 4-Torch Lighting Puzzles
+Torch puzzles test speed, pathing, and block-clearing efficiency before lit torches extinguish on an internal countdown timer:
+- **Lamp vs. Fire Rod**: Early dungeons (Tower of Hera basement Big Key room, Misery Mire 4-torch room) require pushing blocks out of the way first so Link can sprint between all four torches with the **Lamp** before the first torch goes out ([Misery Mire Block & Torch Puzzle](https://www.youtube.com/shorts/ffvaVmw23Xk); [IGN ALttP Basics](https://www.ign.com/wikis/the-legend-of-zelda-a-link-to-the-past/Basics)). Later rooms place torches across chasms, mandating the **Fire Rod** (Damage Class `11`, MP cost).
+
+#### 1.1.5 Push-Blocks, Pull Levers, Statue Tongues, and Cross-World Floodgates
+- **Directional Push-Blocks**: Triggered purely by continuous walking pressure (`$26` directional push bitmask)—no action button required, per Tezuka's anti-menu design mandate ([GlitterBerri 1991 Staff Interview](https://glitterberri.com/a-link-to-the-past/the-men-who-made-zelda/)). Blocks unlock doors, open chest paths, or drop through holes onto lower-floor switches (Ice Palace B4→B5 block puzzle).
+- **Pull Levers & Statue Tongues**: Holding the action button and pulling back retracts wall levers or statue tongues (e.g., Ice Palace B2 statue tongue opening the east door; Swamp Palace twin wall levers where the wrong lever triggers traps/bombs while the right lever retracts a massive floodgate).
+- **Cross-World Linked Water Levels (Swamp Palace)**: Swamp Palace elevates pull-lever puzzles across worlds—draining or flooding the Light World ruin by pulling the floodgate lever directly alters the water level inside the Dark World Swamp Palace, allowing Link to swim across previously empty trenches (`$5D = 0x04` `SWMOVE`) ([Zelda Universe Swamp Palace](https://zeldauniverse.net/guides/a-link-to-the-past/walkthrough/chapter-7-swamp-palace/)).
+
+#### 1.1.6 Multi-Layer Crossings (`立体交差`), Dark Rooms, and Cane of Somaria Tracks
+- **Dual-Layer Bridges & Overpasses**: Using BG1 (`$7F3000`) and BG2 (`$7F2000`) with `$0414 = 3` (BG2 On Top), Link crosses bridges over lower-floor rooms, shoots eye switches across elevation gaps (Palace of Darkness green eye statue opening the boss descent), or drops from upper walkways onto lower chests.
+- **Dark Room Torch & Medallion Navigation (`$0414 = 2`)**: Pitch-black rooms restrict visibility to a lantern cone (`$1B00` / `$7F7000` HDMA spotlight) or brief full-room illumination from **Ether Medallion** (`$5D = 0x08`), which temporarily reveals invisible chasm bridges in Misery Mire and Turtle Rock.
+- **Moving Platforms (`$5D = 0x05`)**: In Turtle Rock, casting the **Cane of Somaria** onto question-mark track tiles spawns a moving platform that locks Link into state `$5D = 0x05` and responds to directional inputs at rail junctions, converting navigation over abysses into a live routing puzzle ([ALttP RAM Map v6.2](https://github.com/mabako/LiveSplit.LinkToThePast/blob/master/notes/RAM_Map.txt)).
+
+
+### 1.2 *The Legend of Zelda* (1986) Dungeon Puzzle Mechanics
+
+*The Legend of Zelda* encodes dungeon room puzzles cleanly through the room-type byte `$04CD` and persistent room-status bitfields `$0700–$07FE` ([ROM Detectives Wiki](https://www.romdetectives.com/Wiki/index.php?title=The_Legend_of_Zelda_(NES)_-_RAM)):
+
+| `$04CD` Flag | Puzzle Mechanic | Exact Dungeon Behavior |
+| :--- | :--- | :--- |
+| `+$01` | Kill-All Shutter Gate | Clearing all enemies in the room (`$0700–$07FE` clear state `$C0`) unlocks barred shutter doors |
+| `+$02` | Ringleader Room | Defeating one designated lead enemy instantly eliminates remaining room enemies and clears the room |
+| `+$04` | Push-Block Door | Pushing a specific unmarked block unlocks a shutter door (blocks only move after room enemies are cleared in standard rooms) |
+| `+$05` | Push-Block Staircase | Pushing a specific block reveals a subterranean stairway leading to a 2D side-view item cellar or warp passage to another wing |
+| `+$07` | Kill-All Item + Shutters | Defeating all enemies both drops a hidden Key/Boomerang/Item onto the floor and opens shutter doors |
+| Bombable / Walk-Through Walls | Room Passages (`+$01`–`+$08`) | Unmarked walls between adjacent jigsaw-grid rooms open permanently when bombed (or in Second Quest, can be walked straight through without any visual crack) |
+
+
+### 1.3 *The Minish Cap* (2004) Dungeon Puzzle Mechanics
+
+*The Minish Cap* combines *ALttP*'s switch/block grammar with four 2D-exclusive puzzle engines verified in [`zeldaret/tmc`](https://github.com/zeldaret/tmc) and walkthrough data ([GameSpot Minish Cap Walkthrough](https://www.gamespot.com/articles/the-legend-of-zelda-the-minish-cap-walkthrough/1100-6116391/)):
+
+1. **Dual-Scale Shrinking Inside Dungeons (`PL_MINISH = 0x80`, `minishPortalManager.c`)**: Most dungeons require Link to shrink mid-dungeon via embedded portals to enter mouseholes (`minishSizedEntranceManager.c`), traverse rafters (`minishRaftersBackgroundManager.c`), ride lily pads, or slip inside mechanisms—such as **Deepwood Shrine's rotating giant barrel**, where walking inside the barrel rotates exit alignments to unlock upper-right and lower doorways ([GameSpot Minish Cap Walkthrough](https://www.gamespot.com/articles/the-legend-of-zelda-the-minish-cap-walkthrough/1100-6116391/); [Zelda Wiki — Dungeon](https://zeldawiki.wiki/wiki/Dungeon)).
+2. **Four Sword Clone Formation Puzzles (`src/object/playerClone.c`)**: Stepping on glowing split tiles spawns synchronized clones (scaling from **2 Links** with Earth+Fire → **3** with Water → **4** with Wind). Clones snap to exact 16-pixel tile centers via `(coord & 0xfff0) | 8` and stamp `SPECIAL_TILE_22` into the collision layer so Link's formation simultaneously depresses spaced floor switches, pushes multi-tile mega-blocks, or deflects wide boss projectiles.
+3. **Minecart Track & Cane of Pacci Puzzles (`Cave of Flames`)**: Link rides minecarts (`PL_IN_MINECART = 0x1000`) through dungeon loops, flipping overturned carts upright with the **Cane of Pacci** (`COL_CLASS_PACCI_OBJ = 0x7`) and hitting track switches on the fly to route into locked wings.
+4. **Gust Jar, Mole Mitts & Scripted Room Puzzles (`RoomVars::flags[52]`)**: Each dungeon room holds **416 local puzzle bits** (`flags[52]`), `entityRails[8]`, and `puzzleEntities[8]` executed by the bytecode VM (`src/script.c`), powering Gust Jar switch-pulling/dust-clearing/lily-pad propulsion, Mole Mitts dirt-wall tunneling (`0x56`), and Cane of Pacci spring-hole launches across vertical tiers.
+
+## Part II: Dungeon Traps and Environmental Hazards System
+
+Dungeon traps punish poor spacing, force tempo changes, and turn empty corridors into active obstacle courses.
+
+### 2.1 *A Link to the Past* Overlord Trap Directors & Static/Dynamic Hazards
+
+In *A Link to the Past*, many room-wide traps are not standard enemies—they are orchestrated by **8 dedicated Overlord slots (`$0B00–$0B48`)**, invisible room controllers that spawn projectiles, animate floor tiles, and pace hazards without consuming the 16-enemy Sprite budget ([ALttP RAM Map v6.2](https://github.com/mabako/LiveSplit.LinkToThePast/blob/master/notes/RAM_Map.txt)):
+
+| Trap / Hazard | Engine / Overlord Backing | Mechanical Behavior & Player Counterplay |
+| :--- | :--- | :--- |
+| **Cannon Rooms & Metal Ball Generators** | Overlord `0x00` / `0x02` (Cannon Room), `0x01` (Metal Ball Generator), `0x03` (Cannon Balls) | Fires rolling iron balls down vertical/horizontal corridors (e.g., Eastern Palace); players duck into wall alcoves between volleys |
+| **Flying Floor Tiles** | Overlord-spawned floor-tile sequence | Floor tiles lift and hurl sequentially at Link's current coordinates (Tower of Hera, Desert Palace, Dark World dungeons); counter by blocking with shield, slashing with sword, or sidestepping until tiles shatter on walls |
+| **Collapsing Bridges & Falling Floors** | Room-timer tile mutation (`$0318` moving floor) | Floor tiles crumble behind Link shortly after contact (Palace of Darkness dark maze, Skull Woods); enforces continuous sprint/Pegasus-boot tempo |
+| **Guruguru Bars (Spinning Flame Bars)** | Multi-segment rotating hazard sprite | Rotates continuously around a central block (Tower of Hera, Swamp Palace, Turtle Rock); forces rhythmic timing around narrow ledges and Star Switches |
+| **Anti-Fairies / Bubbles** | Bouncing diagonal hazard sprite | Patrols diagonally off walls, draining HP/MP on contact; immune to normal swords, countered by **Magic Powder** (Damage Class `10`), which converts them into healing Fairies |
+| **Laser Eyes / Medusas** | Turret wall/floor sprite | Fires rapid energy/fireball streams along sightlines (Desert Palace, Swamp Palace, Misery Mire); red fireballs pierce shields, forcing lateral dodging or Magic Cape (`$55`) |
+| **Spike Floors** | BG1/BG2 tile attribute hazard (`$7F3000`) | Inflicts constant contact damage + knockback; bypassed cleanly using **Magic Cape** (`$55`, 1 MP per 4 frames) or **Cane of Byrna** barrier (e.g., Misery Mire spike-floor switch & chest) |
+| **Pinball Bumpers** | Static elastic-recoil object | Launches Link backward on contact (`$27`/`$28` recoil); placed next to pits and Star Switches (Tower of Hera) to punish sloppy alignment |
+| **Conveyor Belts & Ice Floors** | Tile-attribute velocity override | Applies constant directional drift or low-friction momentum (Ice Palace, Turtle Rock), compounding knockback risk near pits |
+| **Pitfalls & Floor Chasms** | `$5B` edge-tug (`1`) → fall (`2`) | Drops Link to the floor below (or resets room with damage if bottomless); used both as lethal hazard (Moldorm arena) and deliberate puzzle drop |
+
+### 2.2 *The Legend of Zelda* (1986) Dungeon Traps
+- **Blade Traps (`$49`)**: Stationary spiked blocks anchored in room corners that accelerate rapidly along cardinal axes the instant Link crosses their X or Y sightline, then retract slowly—creating classic bait-and-dash doorway timing puzzles ([ROM Detectives Wiki](https://www.romdetectives.com/Wiki/index.php?title=The_Legend_of_Zelda_(NES)_-_RAM)).
+- **Wallmasters (`$27`)**: Emerge from dungeon perimeter walls when Link walks near room edges; grabbing Link warps him straight back to the dungeon entrance, punishing perimeter hugging.
+- **Fireball Statues**: Indestructible corner statues firing aimed projectiles across combat rooms, forcing continuous movement while fighting Darknuts or Wizzrobes.
+- **Bubbles**: Invincible bouncing skulls that temporarily disable Link's sword button on contact (and in Second Quest, Red/Blue Bubbles permanently disable sword use until cured by the opposite color or potion).
+
+### 2.3 *The Minish Cap* (2004) Dungeon Traps
+- **Spike Rollers & Rail Traps (`RoomVars::entityRails[8]`)**: Sweeping spike logs and moving blade hazards synchronized to room rails; often require rolling (`PLAYER_ROLL`), shrinking into tiny alcoves, or jumping with Roc's Cape.
+- **Conveyor Belts (`PL_CONVEYOR_PUSHED = 0x2000000`) & Pits (`PL_IN_HOLE = 0x100000`)**: Combined with Minish-scale speed changes and timed clone switches so players must account for drift while guiding 2–4 Links simultaneously ([`include/player.h`](https://www.google.com/search?q=https://raw.githubusercontent.com/zeldaret/tmc/master/include/player.h)).
+- **Flame Jets & Falling Floors**: Timed fire nozzles and crumbling tiles in Cave of Flames and Palace of Winds forcing rhythmic dashes or Gust Jar/Roc's Cape timing.
+
+## Part III: Keys, Doors, and Chests Systems Within Dungeons
+
+The **Key–Door–Chest triangle** is the structural backbone of every 2D Zelda dungeon. Rather than linear hallways, keys, doors, and chests create gated topological loops where players gather spatial intelligence (Map/Compass), spend consumable Small Keys to open local branches, acquire a permanent Big Key to unlock the centerpiece Big Chest and Boss Door, and persist every opened lock/chest permanently to save memory.
+
+### 3.1 *A Link to the Past* Key, Door, and Chest Architecture
+
+#### 3.1.1 The Four-Tier Dungeon Key & Orientation Economy
+*A Link to the Past* invented the modern four-item dungeon standard—introducing the **Big Key** for the first time in the series ([IGN ALttP Basics](https://www.ign.com/wikis/the-legend-of-zelda-a-link-to-the-past/Basics); [Zelda Wiki — Dungeon](https://zeldawiki.wiki/wiki/Dungeon)):
+
+| Dungeon Item | Persistence Scope | Primary Sources Inside Dungeon | Exact Mechanical Role |
+| :--- | :--- | :--- | :--- |
+| **Small Key** | Per-dungeon consumable counter | Small Chests, hidden underneath specific pots/skulls, dropped by designated enemies (e.g., Green Eyegore in Eastern Palace, Blue Bari in Misery Mire) | Unlocks one standard Small-Key Door (`1 key = 1 door`, permanently persisted in room flags) |
+| **Big Key** | Per-dungeon permanent boolean | Protected mid-dungeon Small Chest (often behind switch, torch, or enemy-clear rooms) | Unlocks **Big Key Doors**, the **Big Treasure Chest** (containing the Dungeon Item), and the **Boss Door** |
+| **Dungeon Map** | Per-dungeon permanent boolean | Early-wing Small Chest | Reveals all room outlines across every floor of the dungeon, including unvisited rooms |
+| **Compass** | Per-dungeon permanent boolean | Early/mid-wing Small Chest | Displays Link's current floor indicator and marks the exact **Boss Room** location on the map |
+
+*Design Rule*: Of the three consistent permanent dungeon tools (Map, Compass, Big Key), **only the Big Key is strictly mandatory** to complete a dungeon; Map and Compass reward thorough early exploration by reducing backtracking cost ([IGN ALttP Basics](https://www.ign.com/wikis/the-legend-of-zelda-a-link-to-the-past/Basics)).
+
+#### 3.1.2 Complete *A Link to the Past* Dungeon Door Taxonomy
+Every room transition in *A Link to the Past*'s 296 procedural rooms uses one of nine distinct door/passage archetypes, each encoding a specific pacing or gating rule ([ALttP Quick Guide](https://www.scribd.com/document/808730329/Quick-Guide-The-Legend-of-Zelda-A-Link-to-the-Past-Walkthrough-Guide-GameFAQs); [Hyrule Atlas ALttP](https://hyruleatlas.com/series/a-link-to-the-past/)):
+
+| Door / Passage Type | Visual / Mechanical Signifier | Unlock Condition | Persistence |
+| :--- | :--- | :--- | :--- |
+| **Open Archway** | Unobstructed doorway | Always open | N/A |
+| **Small-Key Locked Door** | Keyhole emblem on wall | Consumes `1` Small Key on contact | Permanent (persisted in `$7EF000`) |
+| **Big-Key / Boss Door** | Oversized ornate keyhole | Requires dungeon's **Big Key** (non-consumable) | Permanent |
+| **One-Way Shutter Door** | Slams shut behind Link on entry | Defeat all room enemies, step on floor switch, light torches, or pull statue tongue | Room-visit (some permanent) |
+| **Hold-Switch Shutter Door** | Wired to pressure plate | Requires continuous weight (dragged statue, pushed block, or Cane of Somaria block) | Closes immediately if weight removed |
+| **Bombable Cracked Wall** | Visible crack seam (hollow sound on sword poke) | Detonate Bomb (Class `8`) or Pegasus Dash (certain cracked piles) | Permanent |
+| **Stairway / Elevation Portal** | Up/down stairs or BG1↔BG2 transition (`$EF`) | Walk across threshold; shifts `$A4` floor or `$EE` elevation | Always open once reachable |
+| **Ceiling Drop-In Pit** | Overworld hole / hidden bush pit (e.g., Skull Woods) | Drop into pit (`$5B = 2`) to enter isolated dungeon sub-wings | One-way entry (Magic Mirror or exit door to leave) |
+| **Warp Tile / Teleporter** | Glowing floor pad (Palace of Darkness, Turtle Rock, Ganon's Tower) | Step on pad to teleport to paired room/wing | Always active once reached |
+
+#### 3.1.3 Chest Types, Hidden Triggers, and Save Failover (`$7EF000`)
+- **Static Small Chests**: Present immediately upon entering a room; contain Small Keys, Map, Compass, Rupees (`20`/`50`/`100`/`300`), Bombs, or Arrows.
+- **Switch-Spawned / Kill-All Chests**: Materialize dynamically with a chime once a room condition is satisfied—lifting a specific pot/skull to press a hidden switch (Eastern Palace Big Key, Ice Palace B3/B4 Small Keys), lighting four torches (Tower of Hera basement), or clearing enemies.
+- **Big Treasure Chest**: Oversized centerpiece chest placed prominently in an early hub room (e.g., Eastern Palace central chamber, Tower of Hera Moon Pearl chamber) so the player **sees the locked prize early** before circling through wings to earn the Big Key and return.
+- **Persistent Room State & Backup Failover**: All opened chests, unlocked doors, bombed walls, and collected dungeon items live inside `$7EF000[0x500]`, mirrored to SRAM slots `$70:0000`, `$70:0500`, and `$70:0A00` with redundant `+0xF00` backups verified by routine `$10054` (`0x5A5A` 16-bit word sum checksum) ([ALttP RAM Map v6.2](https://github.com/mabako/LiveSplit.LinkToThePast/blob/master/notes/RAM_Map.txt)).
+- **Magic Mirror Reset Loop**: Using the **Magic Mirror (`$5D = 0x14`)** inside any dungeon warps Link cleanly back to the dungeon entrance while preserving every opened door, switch, and chest—acting as a built-in backtracking accelerator ([IGN ALttP Basics](https://www.ign.com/wikis/the-legend-of-zelda-a-link-to-the-past/Basics)).
+
+
+### 3.2 *The Legend of Zelda* (1986) Keys, Doors, and Item-Drop Persistence
+
+*The Legend of Zelda* has **no treasure chests**—dungeon rewards either sit openly on the floor (`$04CD` bit `+$20`), spawn on room clear (`+$07`), or wait inside 2D side-view basement cellars accessed via push-block stairs (`+$05`). Every door and item state packs into a single byte per room across `$0700–$077F` (Map 1: Dungeons 1–6) and `$0780–$07FE` (Map 2: Dungeons 7–9) ([ROM Detectives Wiki](https://www.romdetectives.com/Wiki/index.php?title=The_Legend_of_Zelda_(NES)_-_RAM)):
+
+| Bitmask (`$0700–$07FE`) | Persistent Dungeon Room State | Design Consequence |
+| :--- | :--- | :--- |
+| `+$01` | West passage open (unlocked door or bombed wall) | Opening from either side persists across dungeon exits |
+| `+$02` | East passage open | Eliminates re-spending keys or bombs on revisit |
+| `+$04` | South passage open | Supports multi-room loops inside 16×8 jigsaw grids |
+| `+$08` | North passage open | Tracks main progression spine |
+| `+$10` | Room item taken (Key, Map, Compass, Heart, or Dungeon Item) | Prevents infinite key/item farming |
+| `+$20` | Room visited | Populates the HUD minimap progressively |
+| `+$40` / `+$80` (`$C0`) | One enemy killed / >1 killed / All enemies cleared | Suppresses instant enemy respawn during active traversal |
+
+- **Global Key Counter (`$066E`) & Magical Key**: Unlike *ALttP*'s per-dungeon key counters, *Zelda 1* uses a **single global Small Key count** (`$066E`) shared across all 9 dungeons (players can even buy spare keys in overworld shops), culminating in the **Magical Key** in Level 8 which unlocks every locked door infinitely.
+
+
+### 3.3 *The Minish Cap* (2004) Keys, Doors, Chests, and In-Dungeon Heart Pieces
+
+*The Minish Cap* builds directly on *ALttP*'s Small Key / Big Key / Map / Compass / Big Chest foundation while introducing two major structural additions ([Zelda Wiki — Dungeon](https://zeldawiki.wiki/wiki/Dungeon); [GameSpot Minish Cap Walkthrough](https://www.gamespot.com/articles/the-legend-of-zelda-the-minish-cap-walkthrough/1100-6116391/); [`include/save.h`](https://www.google.com/search?q=https://raw.githubusercontent.com/zeldaret/tmc/master/include/save.h)):
+1. **First Zelda to Embed Pieces of Heart Inside Dungeons**: Optional dungeon side-puzzles and hidden chests reward **Pieces of Heart** (e.g., Deepwood Shrine Room 12 via blue warp), giving players a permanent incentive to re-explore earlier wings once the mid-dungeon item is acquired.
+2. **Dedicated Save & Warp Arrays (`SaveFile`)**:
+   - `dungeonKeys[0x10]`: Isolated per-dungeon Small Key counts.
+   - `dungeonItems[0x10]`: Per-dungeon bitfields for Map, Compass, and Big Key.
+   - `dungeonWarps[0x10]`: Tracks unlocked **Blue/Red Warp Pads** (connecting dungeon entrances directly to mid-dungeon hubs and boss antechambers, reducing runback friction).
+   - `RoomVars::flags[52]` (416 room-local bits) + `SaveFile::flags[0x200]` (4,096 global bits) + `RoomMemory::enemyBits` handle multi-stage chest spawns, rotating-barrel exit unlocks, and Minish-sized secret doors (`minishSizedEntranceManager.c`).
+
+## Part IV: Dungeon Items System (Mid-Dungeon Pivot & Recontextualization)
+
+In all three games, the **Dungeon Item** (stored in the Big Chest or basement cellar) is the mechanical hinge of the dungeon: the first half teaches the dungeon's layout and obstacles *without* the item, and acquiring it flips those exact obstacles into shortcuts, puzzle solutions, and boss counters.
+
+### 4.1 *A Link to the Past* Dungeon-by-Dungeon Item & Pivot Architecture
+
+| Dungeon | Signature Dungeon Item | Mid-Dungeon Puzzle/Trap Pivot | Boss Counter / Mastery Test |
+| :--- | :--- | :--- | :--- |
+| **Eastern Palace** | **Bow** (Big Chest) | Unlocks ranged killing of **Red Eyegores** guarding upper floor keys | **Armos Knights** (weak to arrows; coordinated by Overlord `0x19`) |
+| **Desert Palace** | **Power Glove** (`$5D=0x18`) | Lifts heavy stone blocks sealing western/northern exits and hidden switches | Reaches upper Lanmolas arena; lifts pots for combat |
+| **Tower of Hera** | **Moon Pearl** (Big Chest) | Reached via Star-Switch pit drop; suppresses Dark World Bunny state (`$56`) | **Moldorm** tests spacing & tail precision before Act 2 Dark World |
+| **Palace of Darkness** | **Magic Hammer** | Flips **Turtle/Terrapin** enemies onto their backs; pounds pegs blocking shortcuts | Shatters **Helmasaur King**'s armored mask (alongside Bombs) |
+| **Swamp Palace** | **Hookshot** (`$5D=0x13`) | Grapples across wide water chasms and pulls Link to distant chests/switches | Peels **Arrghus**'s protective Puff cluster off the core body |
+| **Skull Woods** | **Fire Rod** (Class `11`) | Burns the dungeon's own final skull-mouth overworld entrance; melts Gibdos | High burst DPS against **Mothula** amidst moving floors & spike traps |
+| **Thieves' Town** | **Titan's Mitt** (`$5D=0x18`) | Lifts heavy dark boulders in overworld; unlocks Light-floor exposure puzzle | Exposes **Blind the Thief** by bombing the upper floor to shine light into the basement |
+| **Ice Palace** | **Blue Mail** (Tunic) | Halves incoming damage across dense ice/spike/Freezor gauntlet | Supports sustained survival against **Kholdstare** (melted via Fire Rod/Bombos) |
+| **Misery Mire** | **Cane of Somaria** | Spawns solid blocks to hold down weight switches remotely | Useful for switch/combat control en route to **Vitreous** |
+| **Turtle Rock** | **Mirror Shield** | Blocks Laser Eye beams across narrow moving-platform corridors | Defends against **Trinexx**'s elemental attacks (paired with Fire/Ice Rods) |
+| **Ganon's Tower** | **Red Mail** (Big Chest) | Quarters damage for final multi-wing gauntlet remaking every prior puzzle/trap | Prepares Link for Agahnim rematch & Ganon (Silver Arrows finisher) |
+
+### 4.2 *The Legend of Zelda* (1986) & *The Minish Cap* (2004) Dungeon Item Pivots
+- ***Zelda 1***: Dungeon cellars award core progression tools—**Bow** (Level 1, kills Gohma), **Magical Boomerang** (Level 2), **Raft** (Level 3), **Stepladder** (Level 4, crosses 1-tile dungeon rivers/lava), **Recorder** (Level 5, shrinks Digdogger & drains Level 7 pond), **Magical Rod** (Level 6), **Red Candle** (Level 7), **Magical Key & Book of Magic** (Level 8), and **Silver Arrows & Red Ring** (Level 9, kills Ganon).
+- ***The Minish Cap***: Each of the 6 main dungeons pivots tightly around a 2D-native multi-verb tool ([Zelda Wiki — Dungeon](https://zeldawiki.wiki/wiki/Dungeon); [`zeldaret/tmc`](https://github.com/zeldaret/tmc)):
+  - **Deepwood Shrine** → **Gust Jar** (`playerItemGustJar.c`): clears cobwebs/dust, pulls switches, propels lily pads, strips Chuchu/boss defenses.
+  - **Cave of Flames** → **Cane of Pacci** (`playerItemPacciCane.c`): flips minecarts & armored foes (`COL_CLASS_PACCI_OBJ`), converts holes into spring launchers.
+  - **Fortress of Winds** → **Mole Mitts** (`itemMoleMitts.c`): digs through soft dungeon walls (`0x56`) to uncover keys, switches, and shortcuts.
+  - **Temple of Droplets** → **Flame Lantern**: melts ice blocks trapping keys, sun-beams, and frozen enemies (no MP cost in *Minish Cap*).
+  - **Palace of Winds** → **Roc's Cape**: leaps wide chasms, dodges ground traps, and rides updrafts across multi-floor wind arenas.
+  - **Dark Hyrule Castle** → **Four Sword Clones** (`playerClone.c`, full 4-Link formation): solves 4-switch locks and reflects Vaati's wide volley patterns.
+
+## Part V: Dungeon Enemies and Bosses System
+
+Dungeon enemies in 2D Zelda are not generic HP sponges—they are **spatial puzzle pieces** integrated with room geometry, traps, keys, and dungeon items. An enemy may hold a mandatory Small Key, guard a pot-hidden floor switch, force specific weapon classes, or exploit pit edges and moving floors.
+
+### 5.1 *A Link to the Past* Dungeon Enemy Architecture & Tactical Catalog
+
+#### 5.1.1 Runtime Enemy Pool, Room-Seam Caching, and Anti-Starvation Isolation
+*A Link to the Past* maintains strict memory isolation between dungeon enemies, trap spawners, and player weapons ([ALttP RAM Map v6.2](https://github.com/mabako/LiveSplit.LinkToThePast/blob/master/notes/RAM_Map.txt)):
+- **16-Slot Active Sprite Pool (`$0C9A–$0F90`)**: Tracks per-enemy coordinates (`$0D00–$0D30`), velocity/acceleration (`$0D40–$0D70`), lifecycle state (`$0DD0`: `0x00` dead, `0x01`/`0x05` pit fall, `0x02` death puff/drop, `0x08` init, `0x09` active AI, `0x0A` carried, `0x0B` frozen), type (`$0E20`, `0x00–0xF2`), HP (`$0E50`), floor layer (`$0F20` for BG1/BG2 `立体交差` isolation), hitbox table index (`$0F60`), prize pack (`$0BE0`), bump damage (`$0CD2`), and incoming damage (`$0CE2`).
+- **16-Slot Dungeon Sprite Cache (`$1D00–$1DF0`)**: Preserves enemy positions and defeat states across adjacent dungeon room seams so enemies do not immediately respawn when Link briefly steps through a doorway.
+- **Zero Projectile Starvation**: Player arrows, bombs, boomerang, hookshot, and fire/ice rods run in an isolated **10-slot Ancilla pool (`$0C4A`)**, while room traps run in **8 Overlord slots (`$0B00`)**, guaranteeing chaotic enemy rooms never drop player attacks.
+
+#### 5.1.2 *A Link to the Past* Dungeon Enemy Tactical Archetypes
+| Enemy Archetype | Primary Dungeons | Mechanical Behavior & AI Rule | Optimal Counter / Damage Class |
+| :--- | :--- | :--- | :--- |
+| **Hyrule Castle Soldiers** | Hyrule Castle / Sewers | Line-of-sight chase + **auditory search AI (`$0FCD`)** reacting to sword pokes and movement noise ([GlitterBerri 1991](https://glitterberri.com/a-link-to-the-past/the-men-who-made-zelda/)) | Sword (`1–5`), Boomerang stun (`0`), thrown pots |
+| **Green / Red Eyegores** | Eastern Palace, Dark World | Dormant statues that awaken on proximity and charge; **Green Eyegore** drops Eastern Palace Small Key #2; **Red Eyegore** is sword-immune ([Hyrule Atlas](https://hyruleatlas.com/series/a-link-to-the-past/)) | Green: Sword/Bow (`1–6`); **Red: Bow (`6`) mandatory** |
+| **Red Goriyas (Mimics)** | Palace of Darkness, Ice Palace, Turtle Rock | **Inverse-movement mirroring AI**: mirrors Link's X/Y motion inversely and fires fireballs; blocks frontal sword blows | Fire an **Arrow (`6`)** then sidestep so the Goriya walks directly into the projectile's path ([Hyrule Atlas](https://hyruleatlas.com/series/a-link-to-the-past/)) |
+| **Hardhat Beetles** | Tower of Hera, Dark World | High-recoil shell chargers that bounce Link toward floor pits and bumpers; sword blows knock them back rather than dealing instant kills | Knock into pits, Bomb (`8`), or upgraded Sword (`2–5`) |
+| **Turtle / Terrapin Enemies** | Palace of Darkness, Dark World | Armored shell deflects standard sword swings completely | Pound floor with **Magic Hammer** to flip onto back, then slash ([Hyrule Atlas](https://hyruleatlas.com/series/a-link-to-the-past/)) |
+| **Stalfos / Stalfos Knights** | Eastern Palace, Desert Palace, Skull Woods | Jump away from sword swings or collapse into bone piles that reassemble unless bombed | Chase-slash (`1–5`), **Bombs (`8`)** to finish Stalfos Knights |
+| **Bari / Biri (Blue/Red)** | Swamp Palace, Misery Mire, Ice Palace | Periodically pulse electric charge (damaging Link if struck with sword while charged); **Blue Bari** holds Misery Mire Small Key #5 | Strike between shock pulses, **Boomerang (`0`)**, or **Hookshot (`7`)** |
+| **Freezors** | Ice Palace | Invulnerable ice-crystal enemies guarding tight corridors and switches | **Fire Rod (`11`)** or **Bombos Medallion (`13`)** melts instantly |
+| **Wizzrobes** | Misery Mire, Ganon's Tower | Phase-in/out teleportation across pits and walls, firing aimed magic beams | Timed **Bow (`6`)**, **Hookshot (`7`)**, or **Sword (`2–5`)** during visible frames |
+| **Gibdos & Wallmasters** | Skull Woods, Thieves' Town | Gibdos have high HP (burnable with Fire Rod); Wallmasters drop from ceiling shadows and warp Link back to dungeon entrance | **Fire Rod (`11`)** melts Gibdos; keep moving to bait Wallmaster drops |
+| **Water Tektites & Kyameron** | Swamp Palace | High-speed water-surface skirmishers contesting narrow flooded trenches ([Zelda Universe](https://zeldauniverse.net/guides/a-link-to-the-past/walkthrough/chapter-7-swamp-palace/)) | **Hookshot (`7`)**, **Bow (`6`)**, or evasion |
+| **Anti-Fairies (Bubbles)** | Most Dungeons | Diagonal bouncing hazard draining HP/MP; immune to melee | **Magic Powder (`10`)** transforms into healing Fairy |
+
+#### 5.1.3 *A Link to the Past* 16-Class Damage Matrix & Anti-Drought Drop Engine
+- **16-Class Weapon Dispatch (`0–15`)**: `0` Boomerang | `1` Fighter's Sword/Beam/Bush/Somaria/Byrna | `2` Master Sword | `3` Tempered Sword | `4` Golden Sword | `5` Spin/Dash Sword | `6` Normal Arrows | `7` Hookshot | `8` Bombs | `9` Silver Arrows | `10` Magic Powder | `11` Fire Rod | `12` Ice Rod | `13` Bombos | `14` Ether | `15` Quake ([ALttP Damage Table](http://alttp.mymm1.com/holyimage/z3r-damagetable.html)).
+- **Dungeon Resource Scaling**: Hearts = `8 HP` (160 HP max, 4 HP half-heart display); Magic = `128 MP` max (`16 MP` small vial; Magic Cape = `1 MP / 4 frames`).
+- **Anti-Drought Drop Machine (`$0FA1`, `$0CF9`, `$0CFA`)**: PRNG `$0FA1` sums PPU H-count low byte + frame counter `$1A` + `$0FA1`. Luck register `$0CF9` (`0` normal, `1` guaranteed drop, `2` skip) paired with 10-opportunity counter `$0CFA` ensures Link consistently recovers arrows, bombs, magic, and hearts inside long dungeons ([ALttP RAM Map v6.2](https://github.com/mabako/LiveSplit.LinkToThePast/blob/master/notes/RAM_Map.txt); [GameFAQs #39556](https://gamefaqs.gamespot.com/snes/588436-the-legend-of-zelda-a-link-to-the-past/faqs/39556)).
+
+#### 5.1.4 *A Link to the Past* Dungeon Boss Design Catalog
+| Boss | Dungeon | Core Encounter Mechanic & Arena Interaction | Primary Weakness / Finisher |
+| :--- | :--- | :--- | :--- |
+| **Armos Knights** | Eastern Palace | 6-statue formation coordinated by **Overlord `0x19`**; cycles between circular march and synchronized line charge; final knight enrages into stomping chase | **Bow (`6`)** (just acquired from Big Chest) or Spin Attack (`5`) |
+| **Lanmolas** | Desert Palace | 3 burrowing sandworms erupting from telegraphed floor tremors and scattering 4-way rock debris | **Sword (`1–5`)**, **Bow (`6`)**, or **Ice Rod (`12`)** |
+| **Moldorm** | Tower of Hera | High-speed erratic arena patrol surrounded by a **bottomless pit**; hitting the head bounces Link off the ledge (resetting the entire boss fight on the floor below); only the **tail tip** takes damage ([Hyrule Atlas](https://hyruleatlas.com/series/a-link-to-the-past/)) | **Sword (`1–5`)** strictly on tail segment |
+| **Agahnim** | Hyrule Castle Tower / Ganon's Tower | Teleports around room firing reflectable energy spheres, unreflectable split-spheres, and telegraphed lightning (`$5D = 0x07`) | Reflect energy spheres with **Master Sword (`2`)** or Bug-Catching Net |
+| **Helmasaur King** | Palace of Darkness | Armored mask deflects swords; fires splitting fireballs and whips tail | Shatter mask with **Magic Hammer** or **Bombs (`8`)**, then strike exposed forehead gem |
+| **Arrghus** | Swamp Palace | Surrounded by orbiting Puff shield ring; once stripped, leaps and dashes rapidly across flooded floor | Peel Puffs with **Hookshot (`7`)**, then melee/Fire Rod core |
+| **Mothula** | Skull Woods | Fought on a **moving conveyor floor** with **homing spike traps** sliding from all four walls—pure arena-trap mastery test | **Fire Rod (`11`)** or **Tempered/Golden Sword (`3–4`)** |
+| **Blind the Thief** | Thieves' Town | Exposed by bombing upper floor to flood basement with sunlight; detaches floating laser-firing heads as HP drops | **Sword (`2–5`)** / **Cane of Byrna** while dodging detached heads |
+| **Kholdstare** | Ice Palace | Encased in solid ice shell while icicles rain from ceiling; splits into 3 bouncing clouds once melted | Melt shell with **Fire Rod (`11`)** or **Bombos (`13`)**, then finish clouds |
+| **Vitreous** | Misery Mire | Submerged eyeball cluster launching smaller eyes in waves while firing lightning blasts | **Bow (`6`)**, **Sword (`2–5`)**, or **Bombs (`8`)** |
+| **Trinexx** | Turtle Rock | 3-headed elemental boss (Fire head + Ice head + core turtle); elemental heads take damage only when countered by opposite rod | **Ice Rod (`12`)** on Fire head, **Fire Rod (`11`)** on Ice head, then slash exposed serpentine phase |
+| **Ganon** | Pyramid of Power | Multi-phase finale combining trident throws, fire bats, crumbling perimeter floor tiles, and **dark-room invisibility** (requiring lighting two room torches with Lamp/Fire Rod) | Stun with **Tempered/Golden Sword (`3–4`)** or Spin Attack (`5`), finish with **Silver Arrows (`9`)** |
+
+
+### 5.2 *The Legend of Zelda* (1986) Dungeon Enemies, Bosses, and Drop Economy
+
+#### 5.2.1 Verified Dungeon Enemy & Boss Mechanics (`$0350–$035E`, `$7C3F`)
+| Object ID | Enemy / Boss | Verified Behavior & Combat Rule |
+| :--- | :--- | :--- |
+| `$0B–$0C` | **Red / Blue Darknuts** | Actively face Link with frontal shields and dynamically vary speed; `$7C3F` bitwise-ORs `(Dir[attacker] | Dir[target])` and **blocks** opposing horizontal (`$03`) or vertical (`$0C`) strikes ([Shmuplations 1994](https://shmuplations.com/zelda/); [ROM Detectives](https://www.romdetectives.com/Wiki/index.php?title=The_Legend_of_Zelda_(NES)_-_RAM)) |
+| `$23–$24` | **Blue / Red Wizzrobes** | Red Wizzrobes teleport across rooms to align with Link's row/column; Blue Wizzrobes walk through solid walls and blocks while firing magic beams |
+| `$27` | **Wallmaster** | Spawns from dungeon perimeter walls; grabs Link and warps him back to the dungeon entrance |
+| Keese / Bats | **Drop Group `X`** | Erratic swooping swarms that belong to Drop Group `X` (never drop items, preventing drop-counter farming) ([ZeldaSpeedRuns](https://www.zeldaspeedruns.com/loz/generalknowledge/item-drops-chart)) |
+| `$3D` | **Aquamentus** | Level 1 & 7 dragon boss firing 3-way fireball spreads |
+| `$3E` | **Ganon** | Level 9 final boss turning invisible between teleports; requires Sword stuns followed by **Silver Arrow** kill shot |
+| Other Bosses | **Dodongo, Manhandla, Gleeok, Digdogger, Gohma** | Dedicated item/pattern checks: Bombs into Dodongo's mouth, 4-headed Manhandla speeding up as heads die, multi-headed Gleeok detaching flying heads, Recorder shrinking Digdogger, Arrow into Gohma's open eye |
+
+#### 5.2.2 Dungeon Resource Sustainability (`$052A` & `$0627`)
+Because *Zelda 1* dungeons feature heavy bombable-wall exploration and high-damage Darknut/Wizzrobe rooms with no healing pots, players rely on the two deterministic drop counters:
+- **10-Kill Regular Cycle (`$052A`)**: Cycles `$00–$09` across enemy drop groups `A`/`B`/`C`/`D` (`X` never drops).
+- **Hitless Forced-Drop Counter (`$0627`)**: Resets on enemy damage or recorder whirlwind. **10th hitless kill** forces a **Bomb** (if killed with a bomb) or **5-Rupee**; **16th hitless kill** forces a **Fairy** (full heal), repeating forced Bomb/5-Rupee drops at kills 26, 36, 46… ([ZeldaSpeedRuns — Forced Item Drops](https://www.zeldaspeedruns.com/loz/tech/forced-item-drops)).
+
+
+### 5.3 *The Minish Cap* (2004) Dungeon Enemies & Bosses (`zeldaret/tmc`)
+
+*The Minish Cap* wires dungeon enemies directly into its 72-entity IWRAM pool (`gEntities`), `Entity::collisionFlags` (`COL_FLAG_3D=0x10`, `COL_FLAG_SOLID=0x20`, `COL_FLAG_REFLECT=0x80`), and item-counter hooks ([`include/entity.h`](https://www.google.com/search?q=https://raw.githubusercontent.com/zeldaret/tmc/master/include/entity.h); [`include/collision.h`](https://www.google.com/search?q=https://raw.githubusercontent.com/zeldaret/tmc/master/include/collision.h)):
+- **Gust Jar Counter Targets**: Enemies specify `Entity::gustJarFlags` and `gustJarTolerance` (pull frames before capture), letting Link strip Chuchu slime/shells, pull Spiny Beetles or puffs, and launch sucked projectiles back at dungeon threats.
+- **Cane of Pacci Flip Targets (`COL_CLASS_PACCI_OBJ = 0x7`)**: Armored enemies (such as Spiny Beetles and Rollobites) overturn into vulnerable stunned states when hit by `playerItemPacciCaneProjectile.c`.
+- **Heavy Mini-Bosses & Late-Dungeon Combat**: Features high-damage **Ball-and-Chain Soldiers** (noted for punishing Link's short hit-invincibility window when paired in dual encounters), Darknuts, Wizzrobes, Gibdos, Stalfos, and **Madderpillars** ([Mini-Revver Minish Cap](https://minirevver.weebly.com/the-legend-of-zelda-the-minish-cap.html)).
+- **Scale-Shifting Boss Arenas**: Bosses across Deepwood Shrine (Big Green Chuchu—normal-scale enemy fought as a giant by Minish-sized Link), Cave of Flames (Gleerok), Fortress of Winds (Mazaal—requiring Link to shrink and enter the boss's head), Temple of Droplets (Big Octorok), Palace of Winds (Gyorg Pair), and Dark Hyrule Castle (Vaati—requiring 4-Link Four Sword clone formations) fuse dungeon item mastery directly into boss phases.
+
+## Part VI: Source-Backed Dungeon Systems Implementation Blueprints
+
+This final reference section provides clean, source-verified algorithms and data tables for implementing *A Link to the Past*, *Zelda 1*, and *Minish Cap* dungeon puzzles, traps, keys/doors/chests, and enemy combat loops.
+
+### 6.1 Procedural Dungeon Room & Persistence Blueprints
+
+#### 6.1.1 *ALttP* 3-Byte Underworld Procedural Object Stream Decoder (296 Rooms)
+```text
+FUNCTION Decode_ALttP_Dungeon_Object(b0, b1, b2):
+    // Verified against Yaze README_analyze_room.md
+    IF (b0 & 0xFC) == 0xFC:
+        // Type 2 (0x100..0x1FF): Doors, stairs, statues, fixed structures
+        x  = ((b0 & 0x03) << 4) | ((b1 & 0xF0) >> 4)
+        y  = ((b1 & 0x0F) << 2) | ((b2 & 0xC0) >> 6)
+        id = 0x100 | (b2 & 0x3F)
+        RETURN (TYPE_2, x, y, size=FIXED, id)
+    ELSE IF (b2 & 0xF8) == 0xF8:
+        // Type 3 (0xF00..0xFFF): Chests, torches, floor switches, pots
+        x  = (b0 >> 2) & 0x3F
+        y  = (b1 >> 2) & 0x3F
+        id = 0xF00 | ((b0 & 0x03) << 5) | ((b1 & 0x03) << 3) | (b2 & 0x07)
+        RETURN (TYPE_3, x, y, size=SINGLE, id)
+    ELSE:
+        // Type 1 (0x00..0xFF): Repeatable walls, rails, pits, spike strips
+        x    = (b0 >> 2) & 0x3F
+        y    = (b1 >> 2) & 0x3F
+        size = ((b0 & 0x03) << 2) | (b1 & 0x03)
+        id   = b2
+        RETURN (TYPE_1, x, y, size, id)
+```
+
+#### 6.1.2 Dungeon Key–Door–Chest State Machine Blueprint
+```text
+FUNCTION Try_Interact_Dungeon_Door(player, door, dungeon_state):
+    SWITCH door.type:
+        CASE OPEN_ARCHWAY:
+            RETURN ALLOW_TRANSITION
+        CASE SMALL_KEY_DOOR:
+            IF dungeon_state.small_keys >= 1:
+                dungeon_state.small_keys -= 1
+                SET_PERSISTENT_DOOR_OPEN(door.room_id, door.dir_bit)
+                RETURN ALLOW_TRANSITION
+            RETURN BLOCKED_LOCKED
+        CASE BIG_KEY_OR_BOSS_DOOR:
+            IF dungeon_state.has_big_key:
+                SET_PERSISTENT_DOOR_OPEN(door.room_id, door.dir_bit)
+                RETURN ALLOW_TRANSITION
+            RETURN BLOCKED_NEEDS_BIG_KEY
+        CASE SHUTTER_DOOR:
+            RETURN (door.is_open_this_visit) ? ALLOW_TRANSITION : BLOCKED_SHUTTER
+        CASE HOLD_SWITCH_DOOR:
+            RETURN (Count_Weight_On_Switch(door.linked_switch) > 0) ? ALLOW_TRANSITION : BLOCKED_SHUTTER
+        CASE BOMBABLE_WALL:
+            RETURN (IS_PERSISTENT_DOOR_OPEN(door.room_id, door.dir_bit)) ? ALLOW_TRANSITION : BLOCKED_SOLID
+
+FUNCTION Try_Open_Dungeon_Chest(player, chest, dungeon_state):
+    IF IS_CHEST_OPENED(chest.room_id, chest.chest_bit):
+        RETURN ALREADY_OPENED
+    IF chest.is_big_chest AND NOT dungeon_state.has_big_key:
+        RETURN BLOCKED_NEEDS_BIG_KEY
+    SET_CHEST_OPENED(chest.room_id, chest.chest_bit)
+    GRANT_REWARD(player, dungeon_state, chest.reward_id) // Small Key, Big Key, Map, Compass, Dungeon Item, Heart Piece
+    RETURN OPENED
+```
+
+### 6.2 Dungeon Puzzle & Trap Solver Blueprints
+
+#### 6.2.1 Crystal Switch, Star Pit Switch, and Timed 4-Torch Puzzle Logic
+```text
+FUNCTION On_Crystal_Switch_Struck(dungeon_state, link_tile_type):
+    // Verified ALttP rule: toggles Red/Blue barrier state globally across floors;
+    // standing on a peg as it raises inflicts direct damage to Link
+    dungeon_state.crystal_state = (dungeon_state.crystal_state == BLUE) ? RED : BLUE
+    UPDATE_BARRIER_COLLISION_LAYERS(BG1_7F3000, BG2_7F2000, dungeon_state.crystal_state)
+    IF Is_Link_Standing_On_Raising_Peg(link_tile_type, dungeon_state.crystal_state):
+        QUEUE_LINK_DAMAGE(DAMAGE_PEG_RAISE)
+
+FUNCTION On_Star_Switch_Stepped(room_state):
+    // Verified ALttP Tower of Hera / Skull Woods rule: swaps pit-hole sets across room
+    room_state.pit_config_index ^= 1
+    REBUILD_PIT_COLLISION_TILES(room_state.pit_config_index)
+
+FUNCTION Tick_Timed_Torch_Puzzle(room_torches, linked_target):
+    all_lit = TRUE
+    FOR EACH torch IN room_torches:
+        IF torch.timer > 0:
+            torch.timer -= 1
+            IF torch.timer == 0:
+                torch.is_lit = FALSE
+        IF NOT torch.is_lit:
+            all_lit = FALSE
+    IF all_lit AND NOT linked_target.unlocked:
+        linked_target.unlocked = TRUE
+        UNLOCK_DOOR_OR_SPAWN_CHEST(linked_target)
+```
+
+#### 6.2.2 *The Minish Cap* Four Sword Clone Tile-Center Snap (`src/object/playerClone.c`)
+```text
+FUNCTION Spawn_FourSword_Clone(clone_entity, raw_x, raw_y):
+    // Verified against zeldaret/tmc src/object/playerClone.c
+    clone_entity.x.HALF.HI = (raw_x & 0xFFF0) | 8
+    clone_entity.y.HALF.HI = (raw_y & 0xFFF0) | 8
+    clone_entity.tilePos   = COORD_TO_TILE(clone_entity.x, clone_entity.y)
+    SetTileType(SPECIAL_TILE_22, clone_entity.tilePos, clone_entity.collisionLayer)
+```
+
+### 6.3 Enemy Combat & Dungeon Drop Blueprints
+
+#### 6.3.1 *Zelda 1* Darknut Directional Shield Check (`$7C3F`) & Hitless Forced Drops (`$052A`/`$0627`)
+```text
+FUNCTION Apply_Zelda1_Dungeon_Damage(attacker_Y, target_X, dmg_hi):
+    // Verified against ROM Detectives ($7C3F) & src/Z_07.asm (< $0E AABB)
+    IF ABS(X[attacker_Y] - X[target_X]) >= 0x0E OR ABS(Y[attacker_Y] - Y[target_X]) >= 0x0E:
+        RETURN NO_HIT
+    IF ObjType[target_X] IN {0x0B, 0x0C}: // Red or Blue Darknut
+        facing_or = Dir[attacker_Y] | Dir[target_X]
+        IF facing_or == 0x03 OR facing_or == 0x0C: // L+R or U+D opposing facings
+            PLAY_SFX(SHIELD_BLOCK_1)
+            RETURN BLOCKED
+    SFX_Queue[$0604] = 0x02
+    IF HP[target_X] <= dmg_hi:
+        Kill_Routine_$7C76(target_X)
+    ELSE:
+        HP[target_X] -= dmg_hi
+
+FUNCTION Resolve_Zelda1_Drop(drop_group, killed_by_bomb):
+    IF drop_group == GROUP_X: RETURN NO_DROP
+    cycle_052A = (cycle_052A + 1) % 10
+    hitless_0627 += 1 // Resets to 0 on hit or whirlwind
+    IF hitless_0627 == 10 OR (hitless_0627 >= 26 AND (hitless_0627 - 16) % 10 == 0):
+        RETURN (killed_by_bomb) ? DROP_BOMB : DROP_FIVE_RUPEE
+    IF hitless_0627 == 16:
+        RETURN DROP_FAIRY
+    RETURN Drop_Table[drop_group][cycle_052A]
+```
+
+#### 6.3.2 *ALttP* PRNG (`$0FA1`) & Anti-Drought Prize-Pack Machine (`$0CF9`/`$0CFA`)
+```text
+FUNCTION Resolve_ALttP_Dungeon_Drop(sprite_idx):
+    // Verified against ALttP RAM Map v6.2 ($0FA1, $1A, $0BE0, $0CF9, $0CFA)
+    PRNG_0FA1 = (PRNG_0FA1 + READ_PPU_HCOUNT_LOW() + FrameCounter_1A) & 0xFF
+    luck = Luck_0CF9 // 0=normal, 1=guaranteed, 2=skip
+    KillCount_0CFA += 1
+    IF KillCount_0CFA >= 10:
+        Luck_0CF9 = 0
+        KillCount_0CFA = 0
+    IF luck == 2: RETURN NO_DROP
+    IF luck == 1 OR Roll_Prize(PRNG_0FA1):
+        RETURN Lookup_PrizePack(Sprite_PrizePack_0BE0[sprite_idx])
+    RETURN NO_DROP
+```
+
+### 6.4 Consolidated Verified Dungeon RAM & Struct Reference Table
+
+| Title | Address / Symbol | Size / Scope | Exact Verified Dungeon Role |
+| :--- | :--- | :--- | :--- |
+| ***ALttP*** | `$A0` / `$A2` / `$A4` / `$A8` | `6 B` | Current room (`0–295`), previous room, floor index, base layout (`0–7`) |
+| ***ALttP*** | `$EE` / `$EF` / `$0414` | `4 B` | Upper/lower elevation (`$EE`), BG0↔BG1 swap (`$EF`), BG2 mode (`2` dark, `3` bridge on top, `4` water) |
+| ***ALttP*** | `$5B` / `$5D` / `$55` | `3 B` | Pit edge/fall (`$5B`), Link state (`0x01` pit, `0x05` platform, `0x13` hookshot, `0x14` mirror), Magic Cape (`$55`) |
+| ***ALttP*** | `$0B00–$0B48` | `8 slots` | Overlord trap & boss directors (`0x00`/`0x02` Cannon Room, `0x01` Metal Balls, `0x19` Armos Knights) |
+| ***ALttP*** | `$0BF0–$0C90` | `10 slots` | Player weapon Ancillae (`$0C4A` type, `$0C7C` floor) isolated from enemy pool |
+| ***ALttP*** | `$0C9A–$0F90` | `16 slots` | Active dungeon enemies (`$0DD0` state, `$0E20` type, `$0E50` HP, `$0F20` floor, `$0F60` hitbox, `$0BE0` prize pack) |
+| ***ALttP*** | `$1D00–$1DF0` | `16 slots` | Dungeon Sprite Cache preserving enemy state across adjacent room seams |
+| ***ALttP*** | `$0FA1` / `$0CF9` / `$0CFA` / `$0FCD` | `4 B` | PRNG (`$0FA1`), anti-drought luck (`$0CF9`/`$0CFA`), soldier auditory stealth AI (`$0FCD`) |
+| ***ALttP*** | `$7EF000[0x500]` & `$10054` | `1,280 B` | Persistent room doors/chests/items mirrored to SRAM + `+0xF00` backups (`0x5A5A` checksum) |
+| ***ALttP*** | `$7F2000` / `$7F3000` | `8 KB` | BG2 lower-layer and BG1 upper-layer dungeon collision attribute maps (`0x00–0xF3`) |
+| ***Zelda 1*** | `$04CD` | `1 B` | Dungeon room puzzle type (`+$01` kill-all, `+$02` ringleader, `+$04` block door, `+$05` block stairs, `+$07` item+shutters, `+$30` Triforce) |
+| ***Zelda 1*** | `$0700–$07FE` | `255 B` | Per-room persistent doors (`+$01` W, `+$02` E, `+$04` S, `+$08` N), item taken (`+$10`), visited (`+$20`), cleared (`$C0`) |
+| ***Zelda 1*** | `$0350–$035E` & `$0485–$0490` | `27 B` | Active enemy types (`$0B`/`$0C` Darknut, `$23`/`$24` Wizzrobe, `$27` Wallmaster, `$3D` Aquamentus, `$3E` Ganon, `$49` Blade Trap) & HP |
+| ***Zelda 1*** | `$052A` / `$0627` / `$066E` | `3 B` | 10-kill drop cycle (`$052A`), hitless forced-drop counter (`$0627`), global Small Key count (`$066E`) |
+| ***Minish Cap*** | `SaveFile::dungeonKeys/Items/Warps[0x10]` | `48 B` | Per-dungeon Small Keys, Map/Compass/Big Key bits, and unlocked Blue/Red Warp Pads |
+| ***Minish Cap*** | `RoomVars::flags[52]` & `entityRails[8]` | `0xCC B` | 416 local dungeon room puzzle bits, trap rails, and `puzzleEntities[8]` |
+| ***Minish Cap*** | `Entity::gustJarFlags` / `gustJarTolerance` | Struct fields | Per-enemy Gust Jar pull-frame resistance and grab state (`4 = grabbed`) |
+| ***Minish Cap*** | `COL_CLASS_PACCI_OBJ (0x7)` & `SPECIAL_TILE_22` | Enums | Cane of Pacci flip targets and Four Sword clone collision tile marker |
+
+### 6.5 Verified-Absent / Unverified Technical Gaps
+- Exact per-bit layout of every individual room word inside *ALttP* `$7EF000–$7EF27F` (only base address `$7EF000`, block size `0x500`, SRAM `+0xF00` mirror, `$10054` `0x5A5A` checksum, and Swamp Palace hammer peg bit `0x37` were directly verified in browsed primary pages).
+- Complete numeric Overlord ID catalog (`0x04–0x18`) beyond verified `0x00`/`0x02` Cannon Room, `0x01` Metal Ball Generator, `0x03` Cannon Balls, and `0x19` Armos Knights Handler.
+- Exact numeric cells of the *ALttP* 16-Class Damage × Enemy matrix (class IDs `0–15` verified; table cells were image/style-rendered on source page).
+- Exact *Zelda 1* PRG Banks 4–6 byte ranges and per-group (`A/B/C/D`) 10-entry drop table rows.
+
+## Part VII: Dungeon-by-Dungeon Mechanical Breakdown
+
+To verify how puzzles, traps, keys, doors, chests, mid-dungeon items, and enemies interlock in practice rather than in isolation, this section maps every main dungeon across *A Link to the Past* (13 dungeons), *The Legend of Zelda* (9 First Quest dungeons + Second Quest structural mutations), and *The Minish Cap* (6 dungeons).
+
+### 7.1 *A Link to the Past* — Complete 13-Dungeon Systems Breakdown
+
+Each *A Link to the Past* dungeon operates as a self-contained subset of the 296-room Underworld address space (`$A0`), combining room-local switches, Overlord hazard directors (`$0B00–$0B48`), key-gated progression loops, and a signature mid-dungeon item that unlocks both the second half of the dungeon and the boss encounter ([Hyrule Atlas ALttP](https://hyruleatlas.com/series/a-link-to-the-past/); [ALttP RAM Map v6.2](https://github.com/mabako/LiveSplit.LinkToThePast/blob/master/notes/RAM_Map.txt)).
+
+#### 7.1.1 Hyrule Castle & Sewers (Onboarding Dungeon)
+- **Topology & Elevation**: Linear descent from upper castle atrium (`$EE = 0`) into basement dungeon cells (`$EE = 1`), exiting through the Sanctuary Sewers (`$EF` bit 1 toggles Sewer↔Castle palette/tileset behavior).
+- **Puzzles & Triggers**: Introductory push-block secret behind the throne (continuous `$26` directional walk pressure); pot-concealed floor switches in the sewer corridor; Lamp dark-room navigation (`$0414 = 2`, HDMA spotlight `$1B00`/`$7F7000`) through the rat-filled passage.
+- **Keys, Doors & Chests**: Three Small Keys (dropped by Blue Guard, Green Guard, and the Ball & Chain Trooper guarding Zelda's cell); Map chest; Boomerang chest (Damage Class `0`); Lamp acquired immediately prior to entry. No Big Key—establishes Small Key + enemy-drop key loops before introducing the Big Key economy.
+- **Traps & Enemies**: Green, Blue, and Red Soldiers governed by `$0FCD` auditory stealth/alert AI (sword taps and running footsteps alert patrol guards); sewer Keese and Rats; Ball & Chain Trooper mini-boss enforcing spacing and projectile timing.
+
+#### 7.1.2 Eastern Palace (Big Key & Overlord Showcase)
+- **Topology & Elevation**: Symmetrical hub-and-spoke layout with dual-layer BG1/BG2 overpasses (`$0414 = 3`).
+- **Puzzles & Triggers**: Pot-hidden floor switches opening shutter doors; synchronized switch-plus-combat rooms where killing all Stalfos/Popos unseals the exit; dark-room key retrieval requiring Lamp lighting.
+- **Keys, Doors & Chests**: Introduces the franchise's first **Big Key**, **Big Treasure Chest** (containing the **Bow**, Damage Class `6`), and **Big Key Door**. Two Small Keys (one in a chest, one dropped by a Green Eyegore) plus Map and Compass.
+- **Traps & Overlords**: First heavy deployment of Overlord slots (`$0B00–$0B48`): `0x01` Metal Ball Generator rolling giant iron spheres down the central staircase, and `0x00`/`0x02` Cannon Room walls firing rhythmic `0x03` Cannon Balls across narrow walkways. Anti-Fairies/Bubbles patrol the Big Key switch room.
+- **Enemies & Boss**: Popos, Stalfos (including jumping skull-throwers), Anti-Fairies, Green Eyegores (vulnerable to Sword), and **Red Eyegores** (immune to Sword, strictly requiring the newly acquired Bow). **Boss — Armos Knights**: Six armored statues coordinated by Overlord ID `0x19` (circle formation → horizontal sweep → vertical charge), transitioning the final surviving knight into an enraged stomping phase vulnerable to Bow arrows and Sword strikes.
+
+#### 7.1.3 Desert Palace (Multi-Entrance & Torch-Block Topology)
+- **Topology & Elevation**: First dungeon split into two disconnected interior halves linked via exterior overworld ledges—exiting the west wing onto the desert cliff to reach the north boss wing.
+- **Puzzles & Triggers**: Dash-to-dislodge Small Key perched atop a stone torch (Pegasus Boots collision trigger); four-statue push-block room; timed torch-lighting sequence to shift a wall and reveal the boss staircase.
+- **Keys, Doors & Chests**: Four Small Keys (torch-drop, chest, pot-hidden, enemy-drop), Big Key, Big Chest (**Power Glove**—unlocks light gray stones both outside and inside the boss wing), Map, and Compass.
+- **Traps & Enemies**: **Beamos / Laser Eyes** rotating 360° and firing high-speed beams upon line-of-sight intersection with Link's bounding box; Flying Floor Tiles launching sequentially from the ground; Popos, Leevers, Red Bari, and Bonk-vulnerable enemies.
+- **Boss — Lanmolas**: Three segmented sandworms erupting from randomized floor coordinates, scattering four-way stone debris on emergence and diving back underground; tests aerial/emergence timing with Sword, Bow, or Ice Rod.
+
+#### 7.1.4 Tower of Hera (Vertical Cylinder & Crystal/Star Switch Lab)
+- **Topology & Elevation**: Six-story stacked vertical tower (`$A4` floors 1F–6F) sharing a single 512×512 X/Y footprint so every pitfall on Floor N maps deterministically to Floor N−1.
+- **Puzzles & Triggers**:
+  - **Crystal Switches** introduced: Red/Blue barrier pegs persist across staircases, forcing players to pre-set the switch state before ascending or descending ([PrinceWatercress ALttP](https://princewatercress.blogspot.com/2020/05/princewatercress-plays-legend-of-zelda_22.html)).
+  - **Timed 4-Torch Basement Sprint**: Requires lighting all four basement torches with the Lamp before the first extinguishes to spawn the Big Key.
+  - **Star Pit Switch**: Toggles pit positions on 5F so Link can drop from the northern edge of the pit directly onto the fenced 4F platform holding the Big Chest.
+- **Keys, Doors & Chests**: One Small Key (locked basement door), Big Key, Big Chest (**Moon Pearl**, preventing bunny transformation in the Dark World), Map, and Compass.
+- **Traps & Enemies**: Flying Floor Tiles, spinning Guruguru flame bars, Bumpers knocking Link toward crystal pegs, Hardhat Beetles (knockback-heavy enemies near pits), Mini-Moldorms, and Red/Blue Kodongos.
+- **Boss — Moldorm**: Fast, erratic segmented worm on a pit-ringed 6F arena; only the tail tip accepts damage (all other segments deflect and bounce Link backward). Falling into the pit drops Link to 5F and **fully resets Moldorm's HP**, turning pit-edge positioning (`$5B`) into the primary boss mechanic.
+
+#### 7.1.5 Hyrule Castle Tower / Agahnim's Tower (Combat & Dark-Room Gauntlet)
+- **Topology & Elevation**: Strictly linear seven-room ascent with zero optional branches.
+- **Puzzles & Triggers**: Minimal spatial puzzles; two pitch-black maze rooms (`$0414 = 2`) with chasm ledges requiring Lamp cone illumination (`$1B00`), plus a curtain-slash reveal at the summit.
+- **Keys, Doors & Chests**: Two Small Keys (both chest/enemy-locked along the single path); zero Map, Compass, or Big Key—pure combat pacing test before the Dark World transition.
+- **Traps & Enemies**: High-HP Dark World-tier Armored Knights (Red Spear Knights, Blue Sword Soldiers, Ball & Chain Troopers) and Blue/Red Archers in tight corridors.
+- **Boss — Agahnim**: Teleports across the throne room casting three distinct attacks: lethal lightning bolt (telegraphed by center-top positioning, dodged laterally), multi-spark split orb (undodgeable/unreflectable, must evade), and solid energy sphere (must be reflected back via Master Sword swing or Bug-Catching Net).
+
+#### 7.1.6 Palace of Darkness (Non-Linear Dark World Key Economy)
+- **Topology & Elevation**: Multi-wing labyrinth with upper/lower dual-layer bridges (`$0414 = 3`) and a dark basement maze (`$0414 = 2`) that rewards non-linear key allocation.
+- **Puzzles & Triggers**:
+  - **Hold-Down Green Statue Switch**: Requires dragging a movable statue onto a floor plate to hold the door open.
+  - **Bombable Floor Cracks & Wall Breaks**: Cracked floors drop Link to hidden basement chests; cracked walls expose shortcut rooms.
+  - **Cross-Chasm Arrow Eye Switch**: Shooting the green eye statue on the upper bridge shifts a lower floor tile, revealing the staircase down to the boss wing.
+  - **Crystal Switch + Conveyor/Bumper Room**: Combines Red/Blue peg state with conveyor drift and turtle enemies.
+- **Keys, Doors & Chests**: Six Small Keys (the highest Small Key count of any early Dark World dungeon, intentionally allowing players to spend keys in multiple orders while guaranteeing zero soft-locks), Big Key, Big Chest (**Magic Hammer**—flips Terrapins, smashes wooden stakes, shatters Helmasaur King's mask), Map, and Compass.
+- **Traps & Enemies**: Spike-lined narrow bridges, Bumpers, Conveyor Belts, Anti-Fairies, **Red & Green Mimics/Goriyas** (inverse-mirror movement AI that mimics Link's velocity vector in reverse; Red Goriyas spit fireballs and require Bow arrows while Green Goriyas die to Sword), Hardhat Beetles, **Terrapins/Helmasaurs** (Magic Hammer shockwave flips them belly-up), and Dark Mazes packed with Turtles and Stalfos.
+- **Boss — Helmasaur King**: Armored dinosaur whose armored faceplate blocks frontal sword hits. Phase 1 requires shattering the mask with **Magic Hammer** blows or **Bombs** (Damage Class `8`); Phase 2 exposes the forehead gem vulnerable to Sword and Bow while the boss whips its segmented tail and fires splitting fireballs.
+
+#### 7.1.7 Swamp Palace (Cross-World Floodgate & Hookshot Mechanics)
+- **Topology & Elevation**: Linear-branching aqueduct built around two water-elevation states: drained trenches (walkable on lower plane `$EE = 1`) and flooded basins (swimmable via `$5D = 0x04` `SWMOVE` when Link owns Zora's Flippers).
+- **Puzzles & Triggers**:
+  - **Light↔Dark World Linked Water Level**: Entering the Light World ruin and pulling the floodgate lever drains/floods the corresponding Dark World Swamp Palace entrance room ([Zelda Universe Swamp Palace](https://zeldauniverse.net/guides/a-link-to-the-past/walkthrough/chapter-7-swamp-palace/)).
+  - **Twin Pull Levers**: Inside the dungeon, paired wall levers test observation—the false lever drops bombs or triggers hazards, while the true lever opens the floodgate and floods the adjacent trench, allowing Link to swim over previously impassable ledges.
+  - **Underwater Hidden Walkways & Hammer Pegs**: Persistent Swamp Palace hammer peg state verified at bit `0x37` in `$7EF000` ([ZSR.GG Data Spoofing](https://www.zsr.gg/alttp/science/data-spoofing)).
+- **Keys, Doors & Chests**: One Small Key (reused through careful linear gating—every locked door precedes the next pot-hidden key), Big Key, Big Chest (**Hookshot**, Damage Class `7`—latches onto pots, chests, blocks, and enemies across water and chasms), Map, and Compass.
+- **Traps & Enemies**: Water Tektites, **Kyamerons** (water-coalescing slime enemies that emerge from puddles), Blue Bari (electrified jellyfish that shock Link if struck while charged), Firebar/Spiked hazards, and Pitfall waterfalls.
+- **Boss — Arrghus**: Giant floating jellyfish shielded by a dense orbit of Arrgi puffs. Link must use the **Hookshot** (`$5D = 0x13`) to yank individual puffs out of orbit and destroy them with the Sword; once stripped bare, Arrghus bounces rapidly around the arena, charging Link directly.
+
+#### 7.1.8 Skull Woods (Overworld-Interleaved Multi-Entrance Dungeon)
+- **Topology & Elevation**: Breaks standard single-entrance dungeon topology completely—divided into three distinct interior sections accessed via eight separate skull/pit entrances scattered across the Lost Woods overworld, forcing players to route through both overworld thickets and underground corridors.
+- **Puzzles & Triggers**: Star Switches toggling pit tiles over lower walkways; pull-lever wall-explosion opening a sunlight hole; **Fire Rod** burning down the giant ribcage/vine barrier at the final entrance; moving statue onto hold-switch.
+- **Keys, Doors & Chests**: Three Small Keys (plus enemy-dropped keys in the final wing), Big Key, Big Chest (**Fire Rod**, Damage Class `11`—ignites torches at range, burns wooden/vine barriers, melts Gibdos and Freezors), Map, and Compass.
+- **Traps & Enemies**: **Wallmasters** (drop shadows track Link's X/Y position before grabbing and warping Link back to the dungeon entrance), Bumpers, Star-toggled pits, Gibdos (mummies weak to Fire Rod), Stalfos, Hardhat Beetles, and Red/Blue Bari.
+- **Boss — Mothula**: High-chaos environmental boss combining three simultaneous systems: a **moving conveyor floor** (`$0318`), **mobile spike-blocks** gliding along the room perimeter, and Mothula firing triple-beam rings while drifting unpredictably. Weakest to the **Fire Rod** (high Damage Class `11` burst) or Tempered Sword.
+
+#### 7.1.9 Thieves' Town (Escort State Machine & Architectural Light Puzzle)
+- **Topology & Elevation**: Compact two-floor hideout (1F and B1) with a hidden attic room directly above the boss chamber.
+- **Puzzles & Triggers**:
+  - **Maiden Escort State Machine**: Rescuing the captive maiden in B1 attaches an NPC follower sprite to Link's movement history buffer. She refuses to exit the dungeon (`$A0` exit check triggers dialogue) and must be escorted directly into the empty boss room.
+  - **Architectural Attic Bomb Puzzle**: Entering the boss room initially reveals an empty chamber. Players must navigate to the 1F attic directly above the boss room, bomb the cracked floor tiles to open a skylight shaft, and drop a beam of sunlight onto the B1 boss floor—exposing the maiden's disguise as **Blind the Thief** when she steps into the light.
+  - **Conveyor & Floor-Switch Vault**: Pot-hidden switches and conveyor hallways guard the Big Key and jail cell key.
+- **Keys, Doors & Chests**: One Small Key (jail cell), Big Key, Big Chest (**Titan's Mitt**—lifts heavy black stones), Map, and Compass.
+- **Traps & Enemies**: Spike floors, Bumpers, Conveyor Belts, **Zazakks** (fire-breathing lizard knights), Gibdos, Stalfos, and Jelly/Slime enemies.
+- **Boss — Blind the Thief**: Multi-phase hovering boss who fires laser beams and fireballs while drifting horizontally. Every third of its HP bar detaches a **floating invulnerable Blind Head** that orbits the arena spitting fireballs while a new head regrows on the body, creating escalating bullet-hell pressure across three phases.
+
+#### 7.1.10 Ice Palace (8-Floor Vertical Descent & Backtracking Puzzle)
+- **Topology & Elevation**: Deepest vertical dungeon in the game (8 floors: 1F through B7), engineered around one-way pit drops, slippery ice traction, and cross-floor Crystal Switch dependencies.
+- **Puzzles & Triggers**:
+  - **B2 Statue Tongue Pull**: Pulling the tongue of a specific ice statue opens the east progression door.
+  - **B5↔B6 Crystal Switch Loop**: Requires toggling the Crystal Switch to Blue on B6, climbing back to B5, and routing around raised Orange pegs.
+  - **B4→B5 Cross-Floor Push-Block Drop**: One of the most famous spatial puzzles in 2D Zelda—players push a block through a floor pit on B4 so it lands on B5, then drop down and push that exact block onto a hold-down switch to open the boss descent (bypassable if the player already owns the **Cane of Somaria** from Misery Mire).
+- **Keys, Doors & Chests**: Six Small Keys (chests, pots, and enemy drops from Jelly/Pengator/Bari rooms), Big Key, Big Chest (**Blue Mail**—cuts incoming damage by 50%), Map, and Compass.
+- **Traps & Enemies**: Slippery ice tiles (low-deceleration momentum physics), Spike Floors, Falling Stalactites (telegraphed by ceiling shadows), Pengators (sliding penguin packs), **Freezors** (ice wraiths that materialize from walls and are strictly immune to Sword—requiring **Fire Rod** or **Bombos Medallion**), Blue/Red Bari, and Stalfos Knights (collapse into bone piles and regenerate unless finished with a Bomb).
+- **Boss — Kholdstare**: Phase 1 encases the boss in a solid ice shell while falling ice shards rain down; the shell is immune to Sword and must be melted with the **Fire Rod** or **Bombos Medallion**. Phase 2 splits Kholdstare into three fast-drifting ice clouds vulnerable to Sword and Fire Rod.
+
+#### 7.1.11 Misery Mire (Dark-Room Invisible Bridges & Timed Torch Sprints)
+- **Topology & Elevation**: Broad two-floor swamp temple combining pitch-black chasm rooms, Crystal Switch wings, and switch-gated water/pit corridors.
+- **Puzzles & Triggers**:
+  - **Timed 4-Torch Block-Clear Room**: Link must first push obstructing blocks out of the sprint lane, then light all four torches rapidly with the Lamp/Fire Rod before the countdown resets ([Misery Mire Block & Torch Puzzle](https://www.youtube.com/shorts/ffvaVmw23Xk)).
+  - **Invisible Bridge Chasm (`$0414 = 2`)**: Pitch-black rooms hide invisible floor tiles across abysses; casting **Ether Medallion** (`$5D = 0x08`) flashes the room white and briefly renders the safe path.
+  - **Spike-Floor Pot Switch**: Requires crossing a spike bed (via **Magic Cape** `$55` or **Cane of Byrna** invulnerability) to lift a pot and press a hidden floor switch.
+- **Keys, Doors & Chests**: Three Small Keys (including a key dropped by a Blue Bari), Big Key, Big Chest (**Cane of Somaria**—spawns solid red blocks for hold-down switches, fires four-way splitting projectiles when struck, and activates moving platforms in Turtle Rock), Map, and Compass.
+- **Traps & Enemies**: Spike Floors, Flying Floor Tiles, Laser Eyes, **Wizzrobes** (phase in, fire magic beams, phase out invulnerably), Red/Blue Bari, Blue/Green Stalfos, and Sluggulas (bomb-dropping slugs).
+- **Boss — Vitreous**: Stationary giant eyeball submerged in electrified slime, surrounded by a cluster of smaller eyes that charge Link one at a time. Clearing the small eyes triggers Vitreous to lunge out of the slime while casting room-wide lightning bolts (telegraphed by dark flashing).
+
+#### 7.1.12 Turtle Rock (Cane of Somaria Tracks & Dual-Element Boss)
+- **Topology & Elevation**: Massive four-floor magma cavern (`1F` through `B3`) combining exterior ledge exits, dark rail rooms, and an automated moving-platform network.
+- **Puzzles & Triggers**:
+  - **Cane of Somaria Moving Platforms (`$5D = 0x05`)**: Striking `?` track markers spawns a floating platform that follows pre-baked room rail paths; at junctions, Link steers with the D-pad while firing the Fire Rod at wall torches to unlock shutter doors mid-ride ([ALttP RAM Map v6.2](https://github.com/mabako/LiveSplit.LinkToThePast/blob/master/notes/RAM_Map.txt)).
+  - **Pipe-Warp Mazes**: Four-way stone pipes transport Link between isolated quadrants of B1/B2.
+  - **Dark-Room Invisible Rail & Chasm**: Combines `$0414 = 2` darkness with moving platforms and Ether Medallion flashes.
+- **Keys, Doors & Chests**: Four Small Keys (chests and **Pokey** / **Chain Chomp** room drops), Big Key, Big Chest (**Mirror Shield**—deflects Beamos/Laser Eye beams across the Laser Bridge gauntlet), Map, and Compass.
+- **Traps & Enemies**: **Laser Eye Bridge** (four synchronized Beamos firing across a narrow catwalk, showcasing the Mirror Shield), **Chain Chomps** (indestructible tethered hazards), Rolling Spike Logs, Hokkubokku (segmented cactus/Pokey enemies that split when struck), Fire-breathing Hokkus, and Wizzrobes.
+- **Boss — Trinexx**: Three-headed elemental turtle boss requiring **two separate elemental dungeon/overworld rods**. The **Fire Head** must be frozen with the **Ice Rod** (Damage Class `12`) before Sword strikes deal damage; the **Ice Head** must be melted with the **Fire Rod** (Damage Class `11`) before Sword strikes deal damage. Destroying both outer heads sheds the shell and transforms the center head into a fast, serpentine lava dragon whose flashing core segment is the sole hitbox.
+
+#### 7.1.13 Ganon's Tower (Final Synthesis & Boss Gauntlet)
+- **Topology & Elevation**: Seven-floor capstone fortress (`B1` through `6F`) structured as a twin-wing basement (Left: Hopeless/Tile-and-Torch gauntlet; Right: Mimic/Goriya & Conveyor gauntlet) feeding into a vertical tower ascent with three Light World boss rematches.
+- **Puzzles & Triggers**: Combines virtually every puzzle primitive in the game—Crystal Switch bomb-timing rooms, Star Switch pit drops, invisible floor mazes (visible via Hookshot probes or Ether Medallion), timed 4-torch Fire Rod sprints, and inverse-movement Red Goriya arrow rooms.
+- **Keys, Doors & Chests**: Four Small Keys, Big Key, Big Chest (**Red Mail**—cuts incoming damage by 75%), Map, and Compass.
+- **Traps & Enemies**: Full roster synthesis—Wizzrobes, Freezors, Red Goriyas, Hardhat Beetles, Stalfos, Wallmasters, Flying Tiles, Conveyor Belts, Spike Floors, Laser Eyes, and Cannon Rooms.
+- **Boss Rematches & Agahnim II**: Mandatory rematches against **Armos Knights** (basement), **Lanmolas** (mid-tower), and **Moldorm** (upper tower), culminating in **Agahnim II**, who spawns two semi-transparent shadow clones firing lethal decoy spheres alongside the solid real projectile that must be reflected back.
+
+### 7.2 *The Legend of Zelda* (1986) — 9-Dungeon Loop & Second Quest Mutations
+
+In *The Legend of Zelda*, all 9 First Quest dungeons are packed jigsaw-style onto two 16×8 grids in ROM (Levels 1–6 on Grid A, Levels 7–9 on Grid B), with every room governed by the `$04CD` puzzle byte and `$0700–$07FE` persistent bitmask ([ROM Detectives Wiki](https://www.romdetectives.com/Wiki/index.php?title=The_Legend_of_Zelda_(NES)_-_RAM); [Iwata Asks Bonus Stage 2](https://iwataasks.nintendo.com/interviews/ds/zelda/1/5/)).
+
+| Dungeon | Signature Mid-Dungeon Item(s) | Core Puzzle & Navigation Gate | Signature Enemies & Traps | Boss & Weakness |
+| :--- | :--- | :--- | :--- | :--- |
+| **Level 1 (Eagle)** | **Bow**, **Boomerang** | First `$04CD+$04` push-block door, `$04CD+$01` kill-all shutter, bombable shortcut wall | Keese (Group `X`), Stalfos (key-carrying), Goriya, Wallmasters (`$27`), Blade Traps (`$49`) | **Aquamentus** (`$3D`): Sword/Arrows to horn |
+| **Level 2 (Moon)** | **Magical Boomerang** | Bombable walls, kill-all Goriyas for key drops, ringleader `$04CD+$02` clear | Rope (dash-on-line-of-sight), Blue Goriya, Moldorm | **Dodongo**: Feed 2 Bombs into mouth (or 1 Bomb + Sword) |
+| **Level 3 (Manji)** | **Raft** | Swastika/Manji 4-wing branch, first Darknut combat test (`$7C3F` front shield block) | **Red Darknuts** (`$0B`), Zols, Keese, Bubbles | **Manhandla**: 4-clawed plant; Bombs hit multiple claws at once |
+| **Level 4 (Snake)** | **Stepladder** | Water-chasm rooms requiring 1-tile Stepladder bridge; dark rooms lit by Candle | Vire (splits into 2 Keese), Like Like (eats Magical Shield), Manhandla mini-boss | **Gleeok** (2-headed): Detached flying heads immune to damage |
+| **Level 5 (Lizard)** | **Recorder** | Push-block stairway (`$04CD+$05`) to subterranean shortcut tunnel across unlinked grid rooms | **Blue Darknuts** (`$0C`), Gibdos, Pols Voice (instant-killed by Arrows in NES / mic in FDS) | **Digdogger**: Play Recorder to shrink into vulnerable form |
+| **Level 6 (Dragon)** | **Magical Rod** | Heavy dark rooms + Wizzrobe rooms with Blade Traps and fireball statues | **Red & Blue Wizzrobes** (`$23–$24`—Blue walks through walls), Like Likes, Gohma mini-boss | **Gohma** (Red): Shoot Arrow into open eye |
+| **Level 7 (Demon)** | **Red Candle** | Hungry Goriya NPC gate ("Grumble, Grumble" — requires Bait item), multiple bombable secret rooms | Dodongo trios, Red/Blue Darknuts, Digdogger, Wallmasters | **Aquamentus** (stronger room layout) |
+| **Level 8 (Lion)** | **Book of Magic**, **Magical Key** | **Magical Key** permanently eliminates Small Key consumption; dark multi-branch maze | Manhandla, Blue Darknuts, Gohma, Pols Voice | **Gleeok** (4-headed) |
+| **Level 9 (Death Mountain)** | **Red Ring**, **Silver Arrows** | Massive skull-shaped 16×8 maze; subterranean push-block stairways linking disconnected rooms; requires all 8 Triforce shards to enter | Patra (orbiting eye ring), Blue Wizzrobes, Blue Darknuts, Like Likes, Bubbles | **Ganon** (`$3E`): Invisible teleport; Sword stuns brown → **Silver Arrow** finishes |
+
+#### Second Quest Systematic Rule Mutations
+Because Takashi Tezuka packed the First Quest dungeons into half of the allocated ROM grid memory, the team built the **Second Quest** inside the remaining half—mutating the underlying dungeon rules rather than merely shuffling rooms ([Iwata Asks Bonus Stage 2](https://iwataasks.nintendo.com/interviews/ds/zelda/1/5/)):
+- **Walk-Through Walls**: Introduced solid-looking dungeon walls with zero collision response on specific cardinal edges, forcing players to test wall faces physically when locked out of visible rooms.
+- **Red & Blue Bubbles**: Split the First Quest's temporary sword-disabling Bubble into **Red Bubbles** (permanently disable Link's sword until cured by a Fairy, Potion, or Blue Bubble) and **Blue Bubbles** (restore sword usage).
+- **Mandatory Bomb & Recorder Triggers**: Expanded hidden bombable walls and embedded Recorder-required boss/room triggers earlier in the progression curve.
+
+### 7.3 *The Minish Cap* (2004) — 6-Dungeon Systems Breakdown
+
+*The Minish Cap* fuses *A Link to the Past*'s Big Key/Small Key loop with Capcom's dual-scale Minish mechanics (`PL_MINISH = 0x80`), entity-rail scripting (`RoomVars::entityRails[8]`), and Four Sword clone geometry (`(coord & 0xfff0) | 8`), while introducing **in-dungeon Pieces of Heart** for the first time in the franchise ([zeldaret/tmc](https://github.com/zeldaret/tmc); [Zelda Wiki — Dungeon](https://zeldawiki.wiki/wiki/Dungeon); [GameSpot Minish Cap Walkthrough](https://www.gamespot.com/articles/the-legend-of-zelda-the-minish-cap-walkthrough/1100-6116391/)).
+
+1. **Deepwood Shrine (Gust Jar & Dual-Scale Architecture)**
+   - **Puzzles**: Rotating hollow wooden barrel (stepping inside rotates the cylinder to align wall exits across 4 angles); **Gust Jar** (`Entity::gustJarFlags`/`gustJarTolerance`) pulling lily pads across water, vacuuming cobwebs off hidden doors, and stripping mushroom-cap springs to launch Link across chasms; Minish portals (`minishPortalManager.c`) shrinking Link to enter mousehole cracks (`minishSizedEntranceManager.c`).
+   - **Keys, Chests & Items**: Small Keys, Big Key, Map, Compass, **Gust Jar**, and Room 12 **Piece of Heart** chest.
+   - **Enemies & Boss**: Sluggulas, Puffstools, Madderpillars (mini-boss), and **Big Green ChuChu** (standard ChuChu scaled to giant proportions relative to Minish-sized Link; Gust Jar sucks away its base to topple it for Sword damage).
+
+2. **Cave of Flames (Cane of Pacci & Minecart Tracks)**
+   - **Puzzles**: **Minecart track switches** (`PL_IN_MINECART = 0x1000`) toggled mid-ride by slashing track levers; **Cane of Pacci** (`COL_CLASS_PACCI_OBJ = 0x7`) flipping Spiny Chus/Spiny Beetles upside-down and energizing floor holes into vertical spring launchers to reach upper ledges; Minish lava-pipe shortcuts.
+   - **Keys, Chests & Items**: Small Keys, Big Key, Map, Compass, **Cane of Pacci**, and hidden Piece of Heart.
+   - **Enemies & Boss**: Spiny Chus, Helmasaurs, Rollobites (flip with Cane of Pacci to push into floor holes as bridge plugs), Bob-ombs, and **Gleerok** (lava dragon; walk across its lowered neck onto its shell when stunned, avoiding lava waves).
+
+3. **Fortress of Winds (Mole Mitts & Clone Splitting)**
+   - **Puzzles**: **Mole Mitts** excavating soft dirt walls (tile ID `0x56`) to uncover hidden keys, switches, and shortcuts; **Two-Clone Splitting Panels** (`SPECIAL_TILE_22`) pressing simultaneous distant floor switches and pushing oversized double-weight blocks; Minish-size infiltration inside giant Armos statues to flip their internal power switches.
+   - **Keys, Chests & Items**: Small Keys, Big Key, Map, Compass, **Mole Mitts**, and Piece of Heart.
+   - **Enemies & Boss**: Darknuts, Eyegores, Wizzrobes, Armos, and **Mazaal** (giant floating head with two detached hands; shoot eye palms with Arrows/Sword, shrink to Minish size, and climb inside Mazaal's mouth to destroy the glowing internal pillar while avoiding Mole-Mitt-excavatable decoys).
+
+4. **Temple of Droplets (Flame Lantern & Ice-Block Pushing)**
+   - **Puzzles**: Sliding ice blocks across frictionless floors onto floor switches and into sunlit shafts to melt frozen keys and the frozen Water Element; **Flame Lantern** melting ice walls and lighting dark-room braziers; rotating waterwheel gates opening ceiling skylights.
+   - **Keys, Chests & Items**: Small Keys, Big Key, Map, Compass, **Flame Lantern**, and Piece of Heart.
+   - **Enemies & Boss**: Ice Wizzrobes, Blue Chus, Madderpillars, Scissors Beetles, and **Big Octorok** (frozen-floor giant boss; reflect spit rocks back with Shield, then ignite its tail with the Flame Lantern during its frozen-suction phase).
+
+5. **Palace of Winds (Roc's Cape & Multi-Floor Wind Currents)**
+   - **Puzzles**: **Roc's Cape** long-jump and glide over wide sky chasms, riding vertical updrafts and bouncing off floating cloud bumpers; **Three-Clone Splitting Panels** aligning three clones to strike triple-switch arrays and deflect simultaneous multi-orb attacks; moving grating platforms (`entityRails[8]`).
+   - **Keys, Chests & Items**: Small Keys, Big Key, Map, Compass, **Roc's Cape**, and Piece of Heart.
+   - **Enemies & Boss**: Wizzrobes, Darknuts, Ball & Chain Soldiers, Spark/Bumper hazards, and **Gyorg Pair** (massive flying manta rays; leap between Male and Female backs with Roc's Cape, charge Four Sword clones to strike matching eye patterns simultaneously while dodging tail sweeps).
+
+6. **Dark Hyrule Castle (Four-Clone Capstone Gauntlet)**
+   - **Puzzles**: **Four-Clone Splitting Panels** (maximum 4-Link formation) required to push massive four-tile blocks, hit simultaneous 4-switch barriers, and reflect Vaati's 4-orb volleys; timed Darknut combat arenas; multi-wing Big Key convergence.
+   - **Keys, Chests & Items**: Four Small Keys (behind four distinct wing challenges), Big Key, Map, Compass, and Blue Return Warps (`SaveFile::dungeonWarps[0x10]`).
+   - **Enemies & Boss**: Red/Black Darknuts, Fire/Ice Wizzrobes, Ball & Chain Soldiers, and **Vaati** (three-phase final boss: Vaati Reborn using Gust Jar to strip orbiting eyes; Vaati Transfigured using Bow + Four Sword clones to expose 4 red eyes; Vaati's Wrath using Cane of Pacci on his floor-burrowed arms, shrinking to Minish size to destroy the corrupted core inside each arm, and reflecting 4-way energy orbs with four aligned clones).
+
+## Part VIII: Topology Graphs, Soft-Lock Prevention, Synergy & Implementation Blueprint
+
+### 8.1 Lock-and-Key Graph Topologies & Soft-Lock Prevention Invariants
+
+Across all three titles, dungeon designers treat rooms as nodes and doors/stairs/pits as directed or bidirectional edges in a **lock-and-key dependency graph**. Four recurring topologies dominate 2D Zelda dungeon design:
+
+| Topology Archetype | Canonical Examples | Structural Mechanic | Primary Soft-Lock Risk & Built-In Mitigation |
+| :--- | :--- | :--- | :--- |
+| **Linear Spine + Side Pockets** | *ALttP* Hyrule Castle, Castle Tower; *Zelda 1* Level 1 | Single forward critical path with 1-room dead-end key/item pockets | Zero branching key risk; enemy-drop keys respawn if room is exited before pickup |
+| **Hub-and-Spoke (Multi-Key Branching)** | *ALttP* Palace of Darkness, Eastern Palace; *Minish Cap* Dark Hyrule Castle | Central atrium connects 2–4 wings; Small Keys are interchangeable across locked doors | **Invariant**: Any wing reachable with $K$ keys must yield $\ge K$ keys before requiring key $K+1$; *ALttP* Palace of Darkness places 6 Small Keys across 6 doors with an optional surplus path via the dark maze |
+| **Vertical Stacked Cylinder** | *ALttP* Tower of Hera, Ice Palace; *Minish Cap* Palace of Winds | Floors share an X/Y coordinate grid so pits act as directed downward edges (`Floor N → Floor N−1`) | One-way pitfall trap risk; mitigated by staircases/Blue Warps returning upward and *ALttP*'s **Magic Mirror** (`$5D = 0x14`) warping cleanly to the entrance while preserving `$7EF000` door/chest flags |
+| **Overworld-Interleaved Multi-Entrance** | *ALttP* Desert Palace, Skull Woods, Turtle Rock | Dungeon graph splits into disconnected subgraphs bridged by exterior overworld ledges/entrances | Prevents linear lockouts by exposing independent entry nodes; each interior subgraph tracks its own entrance return coordinates |
+
+#### Four Core Soft-Lock Prevention Rules Verified in Code & Level Data
+1. **Volatile Puzzle Resets vs. Permanent Reward Persistence**: Unlatched push-blocks, broken pots/skulls, and un-triggered room switches reset automatically upon exiting and re-entering a room (*ALttP* procedural room reload from ROM stream; *Minish Cap* `RoomVars::flags[52]` volatile local state), ensuring a mis-pushed block can never permanently trap a player. Conversely, opened chests, unlocked doors, bombed walls, and boss kills persist permanently (`$7EF000` in *ALttP*, `$0700–$07FE` in *Zelda 1*, `SaveFile::flags[0x200]` in *Minish Cap*).
+2. **Global Binary Switch Escape Hatches**: Whenever a Crystal Switch (`Red`/`Blue`) persists across rooms (*ALttP* Tower of Hera, Ice Palace, Misery Mire), every room containing a peg barrier also provides either a reachable Crystal Switch, a ranged-trigger sightline (Boomerang/Hookshot/Bow/Bomb), or a backtrack loop so the player can never become boxed in by raised pegs.
+3. **Key-Carrying Enemy Respawn Guarantee**: In both *Zelda 1* and *ALttP*, if a player kills a key-carrying enemy (e.g., *Zelda 1* Stalfos, *ALttP* Eastern Palace Green Eyegore or Misery Mire Blue Bari) and leaves the room without collecting the dropped Small Key, the key is **not** marked collected in persistent RAM—the enemy respawns with the key intact on re-entry.
+4. **Universal Dungeon Escape Primitives**: *ALttP* provides the **Magic Mirror** (`$5D = 0x14`) to return instantly to the dungeon entrance without losing progress; *The Minish Cap* embeds **Blue/Red Return Warp Pads** (`SaveFile::dungeonWarps[0x10]`) at dungeon midpoints and boss antechambers; *Zelda 1* allows Save & Quit / Up+A continuation at the dungeon entrance while retaining all `$0700–$07FE` unlocked doors and collected items.
+
+### 8.2 Dual-Layer Collision Isolation & Trap-Enemy Synergy Patterns
+
+A defining engineering breakthrough of *A Link to the Past* is **orthogonal hazard layering**: because Overlords (`$0B00–$0B48`) occupy a separate 8-slot pool from the 16-slot active enemy pool (`$0C9A–$0F90`) and the 10-slot player weapon Ancillae pool (`$0BF0–$0C90`), designers stack environmental hazards on top of combat rooms without causing sprite-slot starvation or hit-detection interference ([ALttP RAM Map v6.2](https://github.com/mabako/LiveSplit.LinkToThePast/blob/master/notes/RAM_Map.txt)).
+
+#### Floor-Plane Isolation Contract (`$EE`, `$0F20`, `$0C7C`)
+Every active entity—Link (`$EE`), each enemy sprite (`$0F20`), and each player projectile/Ancilla (`$0C7C`)—carries an explicit elevation plane bit (`0` = Upper BG1, `1` = Lower BG2). Collision routines reject sprite-vs-sprite and projectile-vs-sprite intersections whenever `entityA.floor != entityB.floor`, enabling:
+- Walking across an upper bridge directly over patrolling lower-floor enemies without taking phantom contact damage.
+- Firing arrows across elevation gaps only when the target switch/statue explicitly flags cross-plane or shared-plane registration.
+- Dropping smoothly from upper BG1 onto lower BG2 through pit/ledge transition tiles (`$EF` bit 0).
+
+#### High-Leverage Trap-Enemy Synergy Matrix
+| Synergy Pattern | Dungeon Examples | Mechanical Interaction | Player Skill / Item Tested |
+| :--- | :--- | :--- | :--- |
+| **Knockback + Pit Ring** | *ALttP* Moldorm (Tower of Hera), Hardhat Beetles; *Minish Cap* Palace of Winds | Enemy contact applies high-velocity knockback toward `$5B = 1` pit edges, triggering floor drops or full boss HP resets | Spacing, buffered shield/sword timing, corner positioning |
+| **Moving Floor + Perimeter Spikes + Projectile Boss** | *ALttP* Mothula (Skull Woods) | `$0318` conveyor floor shifts player velocity vector continuously while Overlord spikes sweep walls and Mothula fires triple beams | Continuous counter-steering + high-DPS Fire Rod burst |
+| **Dark Room + Invisible Chasm + Phasing Caster** | *ALttP* Misery Mire, Turtle Rock | `$0414 = 2` hides floor geometry while Wizzrobes phase in/out across unwalkable voids | Ether Medallion / Lamp cone discipline + ranged counter-fire |
+| **Slippery Ice + Crystal Pegs + Element-Locked Enemy** | *ALttP* Ice Palace | Low-friction momentum carries Link into rising pegs or Freezors immune to Sword | Controlled short-taps + Fire Rod / Bombos switching |
+| **Directional Shield Block + Room Turrets** | *Zelda 1* Level 3/5/6 Darknuts + Fireball Statues; *ALttP* Beamos + Knights | `$7C3F` frontal invulnerability forces flanking maneuvers across statue/Beamos firing lanes | Flank timing, Bomb blast radius, or Mirror Shield deflection |
+| **Dual-Scale Hazard Inversion** | *Minish Cap* Deepwood Shrine, Fortress of Winds, Vaati's Wrath | Shrinking via `PL_MINISH (0x80)` turns mundane floor enemies (ChuChus, puddles, cracks) into giant bosses or lethal chasms | Portal routing + scale-aware tool usage (Gust Jar, Cane of Pacci) |
+
+### 8.3 Clean-Room Dungeon Engine Implementation Blueprint
+
+For developers building a 2D Zelda-inspired dungeon engine modeled on *A Link to the Past*, *Zelda 1*, and *The Minish Cap*, the following state schema and per-frame update pipeline synthesize all verified mechanical invariants into a clean, decoupled architecture.
+
+#### 8.3.1 Canonical Dungeon & Room Data Structures
+```text
+STRUCT DungeonSaveState:
+    dungeon_id          : uint8
+    small_key_count     : uint8               // Per-dungeon (ALttP/Minish Cap) or global (Zelda 1 $066E)
+    has_big_key         : bool                // Unlocks Big Chest + Boss Door
+    has_map             : bool
+    has_compass         : bool
+    warp_pads_unlocked  : uint8 bitmask       // Blue/Red entrance shortcuts
+    room_persist[N]     : RoomPersistBits     // Doors opened, walls bombed, chests looted, boss dead
+
+STRUCT RoomPersistBits (16-bit bitmask per room):
+    bits 0..3   : cardinal_door_unlocked (N, S, E, W)
+    bits 4..7   : cardinal_wall_bombed   (N, S, E, W)
+    bits 8..11  : chest_opened_flags     (up to 4 chests per room)
+    bit  12     : big_chest_opened
+    bit  13     : boss_or_miniboss_defeated
+    bit  14     : room_visited           (for Map reveal)
+    bit  15     : permanent_switch_flag  (e.g. floodgate / hammer peg)
+
+STRUCT RoomVolatileState (reset on room exit):
+    room_id             : uint16
+    floor_index         : int8                // Vertical stack index for pit-drop mapping
+    crystal_state       : enum { RED, BLUE }  // Persists across rooms in dungeon, not volatile
+    local_switches[32]  : bool                // Step-on, hold-down, pot-hidden, timed torches
+    torch_timers[4]     : uint16              // Countdown frames before timed torch extinguishes
+    push_blocks[8]      : { x, y, pushed_flag, weight_switch_id }
+    overlords[8]        : OverlordDirector    // Orthogonal trap/boss directors (Cannons, Tiles, Spikes)
+    enemies[16]         : EnemySprite         // Active enemy pool with floor_plane & prize_pack_id
+    ancillae[10]        : PlayerProjectile    // Swords, Arrows, Bombs, Hookshot, Rods, Cane blocks
+```
+
+#### 8.3.2 Deterministic Per-Frame Dungeon Update Pipeline
+```text
+FUNCTION Tick_Dungeon_Frame(player, dungeon, room):
+    // 1. Input & Environmental Physics (Conveyors, Ice, Pit Edge Tug, Moving Platforms)
+    Apply_Floor_Tile_Physics(player, room.collision_map[player.floor_plane])
+    IF player.state == PIT_EDGE_TUG:
+        Pull_Toward_Pit_Center(player)
+        IF Dist_To_Pit_Center(player) < FALL_THRESHOLD:
+            Trigger_Pit_Drop(player, target_floor = room.floor_index - 1)
+
+    // 2. Puzzle Trigger Evaluation (Switches, Push-Blocks, Torches, Crystal Pegs, Clones)
+    Update_Push_Blocks(player, room.push_blocks)
+    Update_Timed_Torches(room.torch_timers)
+    Evaluate_Hold_Switches(player, room.push_blocks, room.ancillae, room.local_switches)
+    IF Crystal_Switch_Struck(room.ancillae):
+        dungeon.crystal_state = INVERT(dungeon.crystal_state)
+        IF Player_Standing_On_Raising_Peg(player, dungeon.crystal_state):
+            Apply_Contact_Damage(player, PEG_DAMAGE) // ALttP anti-cheese rule
+
+    // 3. Door, Chest & Key Transaction Resolution
+    FOR each door IN room.doors:
+        IF door.type == SHUTTER AND Evaluate_Door_Condition(door, room, dungeon):
+            Open_Door_Volatile(door)
+        IF door.type == SMALL_KEY AND Player_Pushing_Door(player, door) AND dungeon.small_key_count > 0:
+            dungeon.small_key_count -= 1
+            Set_Persist_Bit(dungeon.room_persist[room.room_id], door.bit)
+            Open_Door_Permanent(door)
+        IF door.type == BIG_KEY AND Player_Pushing_Door(player, door) AND dungeon.has_big_key:
+            Set_Persist_Bit(dungeon.room_persist[room.room_id], door.bit)
+            Open_Door_Permanent(door)
+
+    // 4. Orthogonal Overlord Trap Directors (Never compete with enemy slots)
+    FOR each ov IN room.overlords:
+        ov.Tick(player, room) // Cannon rooms, Flying Tiles, Metal Balls, Moving Floors, Armos Director
+
+    // 5. Enemy AI, Floor-Isolated Hitboxes & Damage Class Matrix
+    FOR each enemy IN room.enemies:
+        enemy.Tick_AI(player, room) // Includes auditory alerts ($0FCD) & inverse-mirror movement
+        FOR each proj IN room.ancillae:
+            IF proj.floor_plane != enemy.floor_plane: CONTINUE
+            IF AABB_Overlap(proj.hitbox, enemy.hitbox):
+                IF Enemy_Blocks_Front(enemy, proj):
+                    Play_Deflect_SFX(); CONTINUE
+                dmg = DAMAGE_MATRIX[enemy.type][proj.damage_class]
+                IF dmg > 0:
+                    Apply_Enemy_Damage(enemy, dmg, proj.damage_class)
+                    IF enemy.hp <= 0:
+                        Spawn_Drop_Or_Key(enemy, dungeon.drop_state)
+```
+
+#### 8.3.3 Verification Checklist for Dungeon Designers & Engineers
+- **Puzzles**: Verify every hold-down switch has a valid movable weight (statue, push-block, or Cane/clone) inside the same room; verify every timed torch puzzle is completable without frame-perfect inputs; verify every Crystal Switch room has a non-soft-locking exit or remote trigger line.
+- **Traps & Hazards**: Separate trap spawners into an orthogonal Overlord pool so heavy enemy rooms never suppress room hazards; verify pitfall targets on Floor N−1 land on valid walkable tiles (or respawn at safe room entry if lethal).
+- **Keys, Doors & Chests**: Run a static graph reachability pass confirming that for every cut-set of $K$ locked Small Key doors, at least $K$ Small Keys are reachable without passing through any door in that cut-set; ensure enemy-dropped keys never set persistent "collected" bits until the player physically touches the key pickup.
+- **Mid-Dungeon Items**: Gate at least two distinct second-half dungeon puzzles and at least one boss vulnerability phase directly on the mid-dungeon item (e.g., Bow → Red Eyegores & Armos Knights; Hookshot → water chasms & Arrghus puffs; Cane of Pacci → Rollobites & Vaati's arms).
+- **Enemies & Bosses**: Enforce floor-plane equality (`floor_A == floor_B`) on all combat hitboxes; balance elemental/item-locked enemies (Red Eyegores, Freezors, Helmasaur King, Trinexx) with clear audio-visual deflection feedback so players immediately recognize immunity versus low damage.
+
+### 8.4 Dungeon Enemy AI Archetypes & Boss Vulnerability Matrix
+
+Across *A Link to the Past*, *The Legend of Zelda* (1986), and *The Minish Cap*, dungeon enemies are not generic HP sponges—they are engineered as **behavioral archetypes** that test specific spatial skills, directional positioning, or mid-dungeon tools.
+
+#### 8.4.1 Recurring Dungeon Enemy AI Archetypes
+1. **Directional Shield & Flank Enforcers**: *Zelda 1* Red/Blue Darknuts (`$0B`/`$0C`, `$7C3F` opposing-facing shield check `DirA | DirB IN {0x03, 0x0C}`), *ALttP* Helmasaur/Terrapin knights (Magic Hammer shockwave flip), and *Minish Cap* Darknuts/Helmasaurs (shield-flank or Gust Jar/Cane of Pacci disarm). Force lateral movement or tool-based armor stripping rather than frontal mashing.
+2. **Inverse-Mirror & Input-Coupled Stalkers**: *ALttP* Green and Red Goriyas/Mimics invert Link's velocity vector (`vx_enemy = -vx_link`, `vy_enemy = -vy_link`). Red Goriyas fire lethal fireballs when aligned on Link's cardinal axis and resist Sword strikes, turning a combat room into a geometric positioning puzzle to align an Arrow shot.
+3. **Auditory & Line-of-Sight Triggers**: *ALttP* Hyrule Castle Soldiers poll `$0FCD` for sound events (sword taps, running, bomb blasts) to break patrol loops and rush Link; *Zelda 1* Ropes accelerate rapidly on cardinal line-of-sight; *ALttP* Beamos/Laser Eyes sweep 360° and trigger instant beams on raycast hit.
+4. **Element- & Item-Locked Gatekeepers**: Enemies that strictly ignore basic Sword classes (Damage Class `1–4` in *ALttP*) to enforce mid-dungeon item mastery—*ALttP* Red Eyegores (Bow, Class `6`), Freezors (Fire Rod Class `11` / Bombos Class `13`), Stalfos Knights (Bomb Class `8` to finish collapsed bones), *Zelda 1* Pols Voice (Arrows/Mic) and Gohma (Bow), and *Minish Cap* Spiny Chus/Rollobites (Cane of Pacci `COL_CLASS_PACCI_OBJ`).
+5. **Phase-Shift & Ambush Disrupters**: *Zelda 1* and *ALttP* Wizzrobes (invulnerable teleport/phase cycles), *Zelda 1* and *ALttP* Wallmasters (shadow-tracking room-reset grabs), *ALttP* Anti-Fairies/Bubbles (drain MP or disable sword; transmute into Fairies via Magic Powder Class `10`), and *ALttP* Blue Bari (periodic electrified states punishing mistimed melee strikes).
+6. **Multi-Body Coordinated Formations**: *ALttP* Armos Knights (six independent sprites orchestrated by Overlord ID `0x19` through synchronized circle, horizontal sweep, and vertical charge phases) and *Zelda 1* Patra (central core shielded by an oscillating orbit of eight satellites).
+
+#### 8.4.2 Consolidated Boss Vulnerability & Phase-Transition Matrix
+
+| Title | Dungeon Boss | Arena / Trap Coupling | Primary Vulnerability / Gate | Phase-Transition Trigger |
+| :--- | :--- | :--- | :--- | :--- |
+| ***ALttP*** | **Armos Knights** | Overlord `0x19` formation choreography | Bow (Class `6`) / Sword | Last surviving knight enters enraged stomp mode |
+| ***ALttP*** | **Lanmolas** | Sand floor + 4-way emergence debris | Sword / Bow / Ice Rod | 3 independent segmented bodies; faster emergence as count drops |
+| ***ALttP*** | **Moldorm** | Pit-ringed 6F arena (`$5B` fall resets HP) | Tail tip only (body deflects) | Speed spikes dramatically on final hit |
+| ***ALttP*** | **Agahnim / Agahnim II** | Throne room / 2 shadow clones (II) | Reflect solid orb (Master Sword / Net) | Teleports between fixed positions; switches among lightning, split-spark, and orb |
+| ***ALttP*** | **Helmasaur King** | Armored front + tail whip | Hammer / Bombs (mask) → Sword / Bow (gem) | Mask shatters after threshold hits, exposing forehead gem |
+| ***ALttP*** | **Arrghus** | Shallow water + orbiting Arrgi puffs | **Hookshot** (`$5D = 0x13`) to pull puffs → Sword | All puffs destroyed → rapid bounce-charge phase |
+| ***ALttP*** | **Mothula** | Moving conveyor floor (`$0318`) + perimeter spikes | **Fire Rod** (Class `11`) / Tempered Sword | Continuous triple-beam escalation |
+| ***ALttP*** | **Blind the Thief** | Attic skylight beam required to initiate | Sword / Fire Rod to body | Detaches invulnerable floating laser heads at 66% and 33% HP |
+| ***ALttP*** | **Kholdstare** | Slippery ice + falling ceiling shards | **Fire Rod** / **Bombos** (shell) → Sword | Ice shell melts → splits into 3 drifting ice clouds |
+| ***ALttP*** | **Vitreous** | Electrified slime pool + lightning flash | Sword / Bow on small eyes → main eye | Small eyes cleared → main eye lunges across arena |
+| ***ALttP*** | **Trinexx** | Dual elemental heads + magma floor | **Ice Rod** (Fire head) + **Fire Rod** (Ice head) | Both outer heads destroyed → serpentine lava dragon core |
+| ***ALttP*** | **Ganon** | Collapsing edge pits + dark torch phase | Master+ Sword / Spin → **Silver Arrows** (Class `9`) | Floor edge collapses; dark phase requires lighting torches to expose Ganon |
+| ***Zelda 1*** | **Aquamentus** (`$3D`) | Triple-fireball spread | Sword / Arrows to horn | Static patrol cadence |
+| ***Zelda 1*** | **Dodongo** | Armored hide immune to frontal Sword | 2 Bombs swallowed (or 1 Bomb stun + Sword) | Instant kill on 2nd swallowed bomb |
+| ***Zelda 1*** | **Manhandla** | 4-clawed radial plant | Bombs / Sword per claw | Movement speed increases sharply with each destroyed claw |
+| ***Zelda 1*** | **Gleeok** | 2-to-4-headed stationary dragon | Sword to active heads | Severed heads detach and fly invulnerably firing projectiles |
+| ***Zelda 1*** | **Digdogger** | Invulnerable giant form | **Recorder** shrinks → Sword | Splits into 1 or 3 miniature vulnerable targets |
+| ***Zelda 1*** | **Gohma** | Armored carapace | Bow Arrow into open eye | Eye opens/closes cyclically while strafing |
+| ***Zelda 1*** | **Ganon** (`$3E`) | Invisible teleportation | Sword stuns visible brown → **Silver Arrow** | Final stun window requires Silver Arrow kill shot |
+| ***Minish Cap*** | **Big Green ChuChu** | Minish-scaled arena (`PL_MINISH`) | **Gust Jar** topples → Sword | Jumps faster and spawns shockwaves when low HP |
+| ***Minish Cap*** | **Gleerok** | Lava-ringed stone island | Sword to head → climb neck onto shell | Submerges and sweeps arena with boiling lava waves |
+| ***Minish Cap*** | **Mazaal** | Floating head + 2 detached hands | Bow/Sword hands → shrink inside mouth | Internal pillar shifts among Mole-Mitt-excavatable decoys |
+| ***Minish Cap*** | **Big Octorok** | Frictionless frozen floor | Shield reflect rocks + **Flame Lantern** tail | Alternates dark-freeze suction and rock volleys |
+| ***Minish Cap*** | **Gyorg Pair** | Sky currents + moving backs | **Roc's Cape** leap + **Four Sword** clones | Switching between Male and Female eye-pattern alignments |
+| ***Minish Cap*** | **Vaati** (3 Phases) | Multi-item capstone arena | Gust Jar → Bow+Clones → Pacci+Minish+4 Clones | Three distinct forms testing every dungeon item in sequence |
+
+## Primary Source & Verification Registry
+
+- ***A Link to the Past* Dungeon Mechanics, RAM/Source & Interviews**: [ALttP RAM Map v6.2 (LiveSplit)](https://github.com/mabako/LiveSplit.LinkToThePast/blob/master/notes/RAM_Map.txt), [ALttP Damage Table](http://alttp.mymm1.com/holyimage/z3r-damagetable.html), [GameFAQs #39556 Mechanics Guide](https://gamefaqs.gamespot.com/snes/588436-the-legend-of-zelda-a-link-to-the-past/faqs/39556), [Yaze `README_analyze_room.md`](https://git.halext.org/scawful/yaze/src/commit/65c4fe13cda3f2c173b71f1a6ad4d8d43025f164/scripts/README_analyze_room.md), [ZSR.GG Data Spoofing (`$7EF000`)](https://www.zsr.gg/alttp/science/data-spoofing), [IGN ALttP Basics (Map/Compass/Big Key/Mirror)](https://www.ign.com/wikis/the-legend-of-zelda-a-link-to-the-past/Basics), [Hyrule Atlas ALttP Dungeon Guide](https://hyruleatlas.com/series/a-link-to-the-past/), [Zelda Universe Swamp Palace](https://zeldauniverse.net/guides/a-link-to-the-past/walkthrough/chapter-7-swamp-palace/), [PrinceWatercress ALttP Crystal/Star Mechanics](https://princewatercress.blogspot.com/2020/05/princewatercress-plays-legend-of-zelda_22.html), [GlitterBerri 1991 Staff Interview](https://glitterberri.com/a-link-to-the-past/the-men-who-made-zelda/), [RetroReversing ALttP Gigaleak Source](https://www.retroreversing.com/zelda-a-link-to-the-past-source-code).
+- ***The Legend of Zelda* (1986) Dungeon Disassembly & Mechanics**: [aldonunez/zelda1-disassembly](https://github.com/aldonunez/zelda1-disassembly), [ROM Detectives Wiki — Zelda (NES) RAM](https://www.romdetectives.com/Wiki/index.php?title=The_Legend_of_Zelda_(NES)_-_RAM), [Computer Archeology — Zelda](https://computerarcheology.com/NES/Zelda/), [NESdev Forum t=9245](https://forums.nesdev.org/viewtopic.php?t=9245), [ZeldaSpeedRuns — Forced Item Drops](https://www.zeldaspeedruns.com/loz/tech/forced-item-drops) & [Item Drops Chart](https://www.zeldaspeedruns.com/loz/generalknowledge/item-drops-chart), [Shmuplations 1994 Interview](https://shmuplations.com/zelda/), [Iwata Asks Bonus Stage 2](https://iwataasks.nintendo.com/interviews/ds/zelda/1/5/).
+- ***The Minish Cap* (2004) Dungeon Decompilation & Mechanics**: [zeldaret/tmc Matching C Decompilation](https://github.com/zeldaret/tmc), [Zelda Wiki — Dungeon](https://zeldawiki.wiki/wiki/Dungeon), [GameSpot Minish Cap Walkthrough](https://www.gamespot.com/articles/the-legend-of-zelda-the-minish-cap-walkthrough/1100-6116391/), [Mini-Revver Minish Cap Mechanics](https://minirevver.weebly.com/the-legend-of-zelda-the-minish-cap.html), [Shmuplations 2004 Fujibayashi/Aonuma Interview](https://shmuplations.com/minishcap2/).

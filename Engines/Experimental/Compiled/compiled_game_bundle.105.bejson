@@ -7,8 +7,8 @@
   "Release_Version": 300,
   "Core_Release_Version": 320,
   "Author": "Elton Boehnen \u00b7 boehnenelton2024@gmail.com",
-  "Total_Datasets": 39,
-  "Total_Records": 364,
+  "Total_Datasets": 41,
+  "Total_Records": 412,
   "Datasets": {
     "sprites/sprites_manifest.105a.bejson": {
       "Format": "BEJSON",
@@ -3208,6 +3208,24 @@
           "{\"type\": \"NONE\", \"domain\": \"DEBUG_ISOLATED\"}",
           "2026-11-23T23:55:00Z",
           "2026-11-23T23:55:00Z"
+        ],
+        [
+          "fa8b5962-afc8-439c-966a-470241c6d3f8",
+          "GameLevel",
+          "CAVERN_DUNGEON",
+          "LARGE_96X96",
+          "NONE",
+          "debug_dungeon",
+          "[DEBUG DOMAIN] 6-Room Mechanics Test Dungeon",
+          72,
+          48,
+          16,
+          "0f94d339-50d0-4daf-aa01-88eeea870b2b",
+          "a0011223-3445-4556-8667-778899aabbcc",
+          "ambient_drip",
+          "{\"type\": \"NONE\", \"domain\": \"DEBUG_ISOLATED\", \"dungeon_grid_cols\": 3, \"dungeon_grid_rows\": 2, \"room_tiles\": 24}",
+          "2026-12-23T03:20:00Z",
+          "2026-12-23T03:20:00Z"
         ]
       ]
     },
@@ -3614,6 +3632,34 @@
           17,
           null,
           "2026-12-19T23:30:00Z"
+        ],
+        [
+          "3cf77a77-c513-4b62-9b6c-4c161785d116",
+          "WorldPortal",
+          "INTERACT_DOOR",
+          "debug_chamber_to_debug_dungeon",
+          "fa8b5962-afc8-439c-966a-470241c6d3f1",
+          32,
+          6,
+          "fa8b5962-afc8-439c-966a-470241c6d3f8",
+          36,
+          42,
+          null,
+          "2026-12-23T03:20:00Z"
+        ],
+        [
+          "3cf77a77-c513-4b62-9b6c-4c161785d117",
+          "WorldPortal",
+          "INTERACT_DOOR",
+          "debug_dungeon_exit_to_debug_chamber",
+          "fa8b5962-afc8-439c-966a-470241c6d3f8",
+          36,
+          45,
+          "fa8b5962-afc8-439c-966a-470241c6d3f1",
+          32,
+          8,
+          null,
+          "2026-12-23T03:20:00Z"
         ]
       ]
     },
@@ -9518,6 +9564,856 @@
           "#14532d",
           "Breakable dark foliage bush crushed through by boomerangs.",
           "2026-10-25T21:04:00Z"
+        ]
+      ]
+    },
+    "debug_world/debug_dungeon_mechanics.105a.bejson": {
+      "Format": "BEJSON",
+      "Format_Version": "105a",
+      "Format_Creator": "Elton Boehnen",
+      "Schema_Version": "2.0.0-105",
+      "Parent_Hierarchy": "../manifest/105a.mfdb.bejson",
+      "Write_Owner_Module": "lib_bejson_Gaming_dungeon_engine.js",
+      "Primary_Key_Field": "dmx_uuid",
+      "Type_Discriminator_Field": "dmx_record_type",
+      "Domain_Type_Field": "dmx_kind_type",
+      "Records_Type": [
+        "DungeonMechanic"
+      ],
+      "Fields": [
+        {
+          "name": "dmx_uuid",
+          "type": "string",
+          "required": true,
+          "primary_key": true
+        },
+        {
+          "name": "dmx_record_type",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "DungeonMechanic"
+          ]
+        },
+        {
+          "name": "dmx_kind_type",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "DOOR_SMALL_KEY",
+            "DOOR_BOSS_KEY",
+            "DOOR_HOLD_SWITCH",
+            "DOOR_CRACKED_WALL",
+            "DOOR_KILL_SHUTTER",
+            "CHEST_STATIC",
+            "CHEST_SWITCH_SPAWN",
+            "CHEST_KILL_SPAWN",
+            "CHEST_BIG_BOSS",
+            "SWITCH_STEP_LATCH",
+            "SWITCH_HIDDEN_POT",
+            "SWITCH_HOLD_WEIGHT",
+            "POT_DECOY",
+            "PUSH_BLOCK",
+            "CRYSTAL_ORB",
+            "CRYSTAL_PEG_RED",
+            "CRYSTAL_PEG_WHITE",
+            "TIMED_TORCH",
+            "SPIKE_FLOOR",
+            "BLADE_TRAP",
+            "CONVEYOR_BELT",
+            "BOMB_PEDESTAL",
+            "RESET_PAD",
+            "RETURN_WARP"
+          ]
+        },
+        {
+          "name": "dmx_dungeon_slug",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "dmx_room_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "dmx_mech_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "dmx_tile_x",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "dmx_tile_y",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "dmx_width_tiles",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "dmx_height_tiles",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "dmx_target_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "dmx_config_json",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "Values": [
+        [
+          "92b0d200-7001-4a2b-8c10-000000000001",
+          "DungeonMechanic",
+          "DOOR_SMALL_KEY",
+          "debug_dungeon",
+          "rm_key_trial",
+          "door_east_to_ne",
+          59,
+          22,
+          2,
+          4,
+          "rm_push_shutter",
+          "{\"axis\":\"V\",\"label\":\"Small Key Door\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000002",
+          "DungeonMechanic",
+          "DOOR_HOLD_SWITCH",
+          "debug_dungeon",
+          "rm_push_shutter",
+          "door_ne_to_crystal",
+          46,
+          11,
+          4,
+          2,
+          "rm_crystal_torch",
+          "{\"axis\":\"H\",\"label\":\"Weight-Plate Shutter\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000003",
+          "DungeonMechanic",
+          "DOOR_SMALL_KEY",
+          "debug_dungeon",
+          "rm_atrium",
+          "door_atrium_to_crystal",
+          35,
+          22,
+          2,
+          4,
+          "rm_crystal_torch",
+          "{\"axis\":\"V\",\"label\":\"Shortcut Key Door\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000004",
+          "DungeonMechanic",
+          "DOOR_CRACKED_WALL",
+          "debug_dungeon",
+          "rm_atrium",
+          "door_atrium_to_traps",
+          22,
+          35,
+          4,
+          2,
+          "rm_trap_vault",
+          "{\"axis\":\"H\",\"label\":\"Cracked Wall (Bomb)\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000005",
+          "DungeonMechanic",
+          "DOOR_BOSS_KEY",
+          "debug_dungeon",
+          "rm_crystal_torch",
+          "door_crystal_to_boss",
+          22,
+          11,
+          4,
+          2,
+          "rm_boss_sanctum",
+          "{\"axis\":\"H\",\"label\":\"Boss Key Door\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000010",
+          "DungeonMechanic",
+          "CHEST_BIG_BOSS",
+          "debug_dungeon",
+          "rm_atrium",
+          "chest_big_relic",
+          35,
+          31,
+          2,
+          2,
+          "",
+          "{\"reward\":\"MASTER_RELIC\",\"label\":\"Dark Relic (Big Chest)\",\"rupees\":100}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000011",
+          "DungeonMechanic",
+          "CHEST_STATIC",
+          "debug_dungeon",
+          "rm_atrium",
+          "chest_dungeon_map",
+          42,
+          41,
+          1,
+          1,
+          "",
+          "{\"reward\":\"DUNGEON_MAP\",\"label\":\"Dungeon Map\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000012",
+          "DungeonMechanic",
+          "BOMB_PEDESTAL",
+          "debug_dungeon",
+          "rm_atrium",
+          "pedestal_bombs",
+          28,
+          34,
+          1,
+          1,
+          "",
+          "{\"item_slug\":\"dark_bombs\",\"label\":\"Bomb Supply Pedestal\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000013",
+          "DungeonMechanic",
+          "RESET_PAD",
+          "debug_dungeon",
+          "rm_atrium",
+          "pad_reset_dungeon",
+          28,
+          42,
+          2,
+          2,
+          "",
+          "{\"label\":\"Reset Test Dungeon\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000020",
+          "DungeonMechanic",
+          "POT_DECOY",
+          "debug_dungeon",
+          "rm_key_trial",
+          "pot_decoy_1",
+          55,
+          31,
+          1,
+          1,
+          "",
+          "{\"drop\":\"RUPEE\",\"amount\":5}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000021",
+          "DungeonMechanic",
+          "POT_DECOY",
+          "debug_dungeon",
+          "rm_key_trial",
+          "pot_decoy_2",
+          55,
+          39,
+          1,
+          1,
+          "",
+          "{\"drop\":\"HEART\",\"amount\":2}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000022",
+          "DungeonMechanic",
+          "POT_DECOY",
+          "debug_dungeon",
+          "rm_key_trial",
+          "pot_decoy_3",
+          64,
+          39,
+          1,
+          1,
+          "",
+          "{\"drop\":\"RUPEE\",\"amount\":5}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000023",
+          "DungeonMechanic",
+          "SWITCH_HIDDEN_POT",
+          "debug_dungeon",
+          "rm_key_trial",
+          "sw_pot_hidden_key",
+          64,
+          31,
+          1,
+          1,
+          "chest_small_key_1",
+          "{\"label\":\"Hidden Pot Button\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000024",
+          "DungeonMechanic",
+          "CHEST_SWITCH_SPAWN",
+          "debug_dungeon",
+          "rm_key_trial",
+          "chest_small_key_1",
+          59,
+          35,
+          1,
+          1,
+          "sw_pot_hidden_key",
+          "{\"reward\":\"SMALL_KEY\",\"label\":\"Small Key #1\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000025",
+          "DungeonMechanic",
+          "SWITCH_STEP_LATCH",
+          "debug_dungeon",
+          "rm_key_trial",
+          "sw_latch_compass",
+          53,
+          28,
+          1,
+          1,
+          "chest_compass",
+          "{\"label\":\"Floor Latch Switch\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000026",
+          "DungeonMechanic",
+          "CHEST_SWITCH_SPAWN",
+          "debug_dungeon",
+          "rm_key_trial",
+          "chest_compass",
+          66,
+          28,
+          1,
+          1,
+          "sw_latch_compass",
+          "{\"reward\":\"DUNGEON_COMPASS\",\"label\":\"Dungeon Compass\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000030",
+          "DungeonMechanic",
+          "PUSH_BLOCK",
+          "debug_dungeon",
+          "rm_push_shutter",
+          "block_push_ne",
+          59,
+          11,
+          1,
+          1,
+          "",
+          "{\"push_delay_sec\":0.28,\"slide_speed\":64,\"label\":\"Push-Block\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000031",
+          "DungeonMechanic",
+          "SWITCH_HOLD_WEIGHT",
+          "debug_dungeon",
+          "rm_push_shutter",
+          "sw_hold_ne",
+          55,
+          11,
+          1,
+          1,
+          "door_ne_to_crystal",
+          "{\"label\":\"Hold-Weight Plate\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000032",
+          "DungeonMechanic",
+          "CHEST_KILL_SPAWN",
+          "debug_dungeon",
+          "rm_push_shutter",
+          "chest_small_key_2",
+          59,
+          5,
+          1,
+          1,
+          "rm_push_shutter",
+          "{\"reward\":\"SMALL_KEY\",\"label\":\"Small Key #2 (Guard Clear)\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000040",
+          "DungeonMechanic",
+          "SWITCH_HOLD_WEIGHT",
+          "debug_dungeon",
+          "rm_crystal_torch",
+          "sw_hold_ne_west",
+          44,
+          11,
+          1,
+          1,
+          "door_ne_to_crystal",
+          "{\"label\":\"Return Weight Plate\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000041",
+          "DungeonMechanic",
+          "CRYSTAL_ORB",
+          "debug_dungeon",
+          "rm_crystal_torch",
+          "orb_crystal_east",
+          40,
+          11,
+          1,
+          1,
+          "GLOBAL_CRYSTAL",
+          "{\"label\":\"Crystal Switch (East)\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000042",
+          "DungeonMechanic",
+          "CRYSTAL_ORB",
+          "debug_dungeon",
+          "rm_crystal_torch",
+          "orb_crystal_center",
+          35,
+          11,
+          1,
+          1,
+          "GLOBAL_CRYSTAL",
+          "{\"label\":\"Crystal Switch (Center)\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000043",
+          "DungeonMechanic",
+          "CRYSTAL_ORB",
+          "debug_dungeon",
+          "rm_crystal_torch",
+          "orb_crystal_west",
+          29,
+          11,
+          1,
+          1,
+          "GLOBAL_CRYSTAL",
+          "{\"label\":\"Crystal Switch (West)\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000044",
+          "DungeonMechanic",
+          "CRYSTAL_PEG_RED",
+          "debug_dungeon",
+          "rm_crystal_torch",
+          "pegs_red_east",
+          38,
+          2,
+          1,
+          20,
+          "GLOBAL_CRYSTAL",
+          "{\"active_state\":\"RED\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000045",
+          "DungeonMechanic",
+          "CRYSTAL_PEG_WHITE",
+          "debug_dungeon",
+          "rm_crystal_torch",
+          "pegs_white_west",
+          32,
+          2,
+          1,
+          20,
+          "GLOBAL_CRYSTAL",
+          "{\"active_state\":\"WHITE\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000046",
+          "DungeonMechanic",
+          "TIMED_TORCH",
+          "debug_dungeon",
+          "rm_crystal_torch",
+          "torch_nw",
+          34,
+          6,
+          1,
+          1,
+          "chest_small_key_3",
+          "{\"group\":\"torch_quad\",\"duration_sec\":12.0}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000047",
+          "DungeonMechanic",
+          "TIMED_TORCH",
+          "debug_dungeon",
+          "rm_crystal_torch",
+          "torch_ne",
+          36,
+          6,
+          1,
+          1,
+          "chest_small_key_3",
+          "{\"group\":\"torch_quad\",\"duration_sec\":12.0}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000048",
+          "DungeonMechanic",
+          "TIMED_TORCH",
+          "debug_dungeon",
+          "rm_crystal_torch",
+          "torch_sw",
+          34,
+          16,
+          1,
+          1,
+          "chest_small_key_3",
+          "{\"group\":\"torch_quad\",\"duration_sec\":12.0}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000049",
+          "DungeonMechanic",
+          "TIMED_TORCH",
+          "debug_dungeon",
+          "rm_crystal_torch",
+          "torch_se",
+          36,
+          16,
+          1,
+          1,
+          "chest_small_key_3",
+          "{\"group\":\"torch_quad\",\"duration_sec\":12.0}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000050",
+          "DungeonMechanic",
+          "CHEST_SWITCH_SPAWN",
+          "debug_dungeon",
+          "rm_crystal_torch",
+          "chest_small_key_3",
+          35,
+          4,
+          1,
+          1,
+          "torch_quad",
+          "{\"reward\":\"SMALL_KEY\",\"label\":\"Small Key #3 (Torch Trial)\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000060",
+          "DungeonMechanic",
+          "CONVEYOR_BELT",
+          "debug_dungeon",
+          "rm_trap_vault",
+          "conveyor_east_lane",
+          13,
+          34,
+          6,
+          4,
+          "",
+          "{\"dir_x\":1,\"dir_y\":0,\"speed\":42}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000061",
+          "DungeonMechanic",
+          "SPIKE_FLOOR",
+          "debug_dungeon",
+          "rm_trap_vault",
+          "spikes_trap_north",
+          10,
+          29,
+          4,
+          2,
+          "",
+          "{\"damage\":1}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000062",
+          "DungeonMechanic",
+          "SPIKE_FLOOR",
+          "debug_dungeon",
+          "rm_trap_vault",
+          "spikes_trap_south",
+          10,
+          40,
+          4,
+          2,
+          "",
+          "{\"damage\":1}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000063",
+          "DungeonMechanic",
+          "BLADE_TRAP",
+          "debug_dungeon",
+          "rm_trap_vault",
+          "blade_trap_nw",
+          6,
+          28,
+          2,
+          2,
+          "",
+          "{\"lunge_speed\":175,\"retract_speed\":56,\"max_range_tiles\":6,\"axes\":[\"X\",\"Y\"],\"damage\":1}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000064",
+          "DungeonMechanic",
+          "BLADE_TRAP",
+          "debug_dungeon",
+          "rm_trap_vault",
+          "blade_trap_sw",
+          6,
+          42,
+          2,
+          2,
+          "",
+          "{\"lunge_speed\":175,\"retract_speed\":56,\"max_range_tiles\":6,\"axes\":[\"X\",\"Y\"],\"damage\":1}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000065",
+          "DungeonMechanic",
+          "CHEST_STATIC",
+          "debug_dungeon",
+          "rm_trap_vault",
+          "chest_boss_key",
+          4,
+          35,
+          1,
+          1,
+          "",
+          "{\"reward\":\"BOSS_KEY\",\"label\":\"Boss Key\"}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000070",
+          "DungeonMechanic",
+          "SPIKE_FLOOR",
+          "debug_dungeon",
+          "rm_boss_sanctum",
+          "spikes_boss_nw",
+          4,
+          4,
+          2,
+          2,
+          "",
+          "{\"damage\":1}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000071",
+          "DungeonMechanic",
+          "SPIKE_FLOOR",
+          "debug_dungeon",
+          "rm_boss_sanctum",
+          "spikes_boss_sw",
+          4,
+          18,
+          2,
+          2,
+          "",
+          "{\"damage\":1}"
+        ],
+        [
+          "92b0d200-7001-4a2b-8c10-000000000072",
+          "DungeonMechanic",
+          "RETURN_WARP",
+          "debug_dungeon",
+          "rm_boss_sanctum",
+          "warp_boss_return",
+          11,
+          6,
+          2,
+          2,
+          "rm_atrium",
+          "{\"dest_tile_x\":36,\"dest_tile_y\":35,\"requires_boss_defeat\":true,\"label\":\"Sanctum Return Warp\"}"
+        ]
+      ]
+    },
+    "debug_world/debug_dungeon_rooms.105a.bejson": {
+      "Format": "BEJSON",
+      "Format_Version": "105a",
+      "Format_Creator": "Elton Boehnen",
+      "Schema_Version": "2.0.0-105",
+      "Parent_Hierarchy": "../manifest/105a.mfdb.bejson",
+      "Write_Owner_Module": "lib_bejson_Gaming_dungeon_engine.js",
+      "Primary_Key_Field": "drm_uuid",
+      "Type_Discriminator_Field": "drm_record_type",
+      "Domain_Type_Field": "drm_role_type",
+      "Records_Type": [
+        "DungeonRoom"
+      ],
+      "Fields": [
+        {
+          "name": "drm_uuid",
+          "type": "string",
+          "required": true,
+          "primary_key": true
+        },
+        {
+          "name": "drm_record_type",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "DungeonRoom"
+          ]
+        },
+        {
+          "name": "drm_role_type",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "ENTRY_HUB",
+            "KEY_PUZZLE",
+            "PUSH_SHUTTER",
+            "CRYSTAL_TORCH",
+            "TRAP_VAULT",
+            "BOSS_SANCTUM"
+          ]
+        },
+        {
+          "name": "drm_dungeon_slug",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "drm_room_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "drm_display_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "drm_grid_col",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "drm_grid_row",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "drm_tile_size_w",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "drm_tile_size_h",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "drm_exits_json",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "drm_enemies_json",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "drm_palette_json",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "drm_hint_text",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "Values": [
+        [
+          "91a0d100-6001-4a2b-8c10-000000000001",
+          "DungeonRoom",
+          "ENTRY_HUB",
+          "debug_dungeon",
+          "rm_atrium",
+          "1F-S: Entry Atrium",
+          1,
+          1,
+          24,
+          24,
+          "{\"N\":\"door_atrium_to_crystal\",\"E\":\"OPEN\",\"W\":\"door_atrium_to_traps\",\"S\":\"PORTAL_EXIT\"}",
+          "[]",
+          "{\"floor_a\":\"#141218\",\"floor_b\":\"#1a1720\",\"wall\":\"#26212e\",\"trim\":\"#DE2626\"}",
+          "Collect Map (SE), grab Bombs (W) for Cracked Wall, or explore East Wing."
+        ],
+        [
+          "91a0d100-6001-4a2b-8c10-000000000002",
+          "DungeonRoom",
+          "KEY_PUZZLE",
+          "debug_dungeon",
+          "rm_key_trial",
+          "1F-SE: Hidden Button Trial",
+          2,
+          1,
+          24,
+          24,
+          "{\"N\":\"door_east_to_ne\",\"W\":\"OPEN\"}",
+          "[]",
+          "{\"floor_a\":\"#13151b\",\"floor_b\":\"#191c24\",\"wall\":\"#242934\",\"trim\":\"#FFFFFF\"}",
+          "Slash pots to uncover a hidden button for Small Key #1; step on NW switch for Compass."
+        ],
+        [
+          "91a0d100-6001-4a2b-8c10-000000000003",
+          "DungeonRoom",
+          "PUSH_SHUTTER",
+          "debug_dungeon",
+          "rm_push_shutter",
+          "1F-NE: Push-Block & Guard Lab",
+          2,
+          0,
+          24,
+          24,
+          "{\"S\":\"door_east_to_ne\",\"W\":\"door_ne_to_crystal\"}",
+          "[{\"id\":\"guard_ne_1\",\"archetype\":\"shadow_sentinel\",\"tile_x\":54,\"tile_y\":6,\"hp\":4,\"speed\":46,\"is_boss\":false,\"label\":\"Shadow Guard\"},{\"id\":\"guard_ne_2\",\"archetype\":\"shadow_sentinel\",\"tile_x\":65,\"tile_y\":6,\"hp\":4,\"speed\":46,\"is_boss\":false,\"label\":\"Shadow Guard\"}]",
+          "{\"floor_a\":\"#16131a\",\"floor_b\":\"#1e1923\",\"wall\":\"#2b2232\",\"trim\":\"#DE2626\"}",
+          "Push the stone block onto the weight plate to hold the West Door open. Slay both guards for Key #2."
+        ],
+        [
+          "91a0d100-6001-4a2b-8c10-000000000004",
+          "DungeonRoom",
+          "CRYSTAL_TORCH",
+          "debug_dungeon",
+          "rm_crystal_torch",
+          "1F-N: Crystal & Torch Vault",
+          1,
+          0,
+          24,
+          24,
+          "{\"E\":\"door_ne_to_crystal\",\"S\":\"door_atrium_to_crystal\",\"W\":\"door_crystal_to_boss\"}",
+          "[]",
+          "{\"floor_a\":\"#111319\",\"floor_b\":\"#171b24\",\"wall\":\"#202636\",\"trim\":\"#FFFFFF\"}",
+          "Strike Crystal Orbs to swap Red/White pegs. Light all 4 timed torches for bonus Key #3."
+        ],
+        [
+          "91a0d100-6001-4a2b-8c10-000000000005",
+          "DungeonRoom",
+          "TRAP_VAULT",
+          "debug_dungeon",
+          "rm_trap_vault",
+          "1F-SW: Trap & Boss Key Vault",
+          0,
+          1,
+          24,
+          24,
+          "{\"E\":\"door_atrium_to_traps\"}",
+          "[]",
+          "{\"floor_a\":\"#181113\",\"floor_b\":\"#211619\",\"wall\":\"#311f24\",\"trim\":\"#DE2626\"}",
+          "Evade Blade Traps, Spikes, and Conveyors to claim the Boss Key on the West Dais."
+        ],
+        [
+          "91a0d100-6001-4a2b-8c10-000000000006",
+          "DungeonRoom",
+          "BOSS_SANCTUM",
+          "debug_dungeon",
+          "rm_boss_sanctum",
+          "1F-NW: Boss Sanctum",
+          0,
+          0,
+          24,
+          24,
+          "{\"E\":\"door_crystal_to_boss\"}",
+          "[{\"id\":\"boss_vault_warden\",\"archetype\":\"vault_warden_boss\",\"tile_x\":9,\"tile_y\":11,\"hp\":12,\"speed\":54,\"is_boss\":true,\"label\":\"VAULT WARDEN\"}]",
+          "{\"floor_a\":\"#150d0f\",\"floor_b\":\"#1f1215\",\"wall\":\"#2e171b\",\"trim\":\"#DE2626\"}",
+          "Defeat the Vault Warden to unlock the Return Warp back to the Entry Atrium Big Chest."
         ]
       ]
     }

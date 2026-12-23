@@ -171,6 +171,24 @@
       "{\"type\": \"NONE\", \"domain\": \"DEBUG_ISOLATED\"}",
       "2026-11-23T23:55:00Z",
       "2026-11-23T23:55:00Z"
+    ],
+    [
+      "fa8b5962-afc8-439c-966a-470241c6d3f8",
+      "GameLevel",
+      "CAVERN_DUNGEON",
+      "LARGE_96X96",
+      "NONE",
+      "debug_dungeon",
+      "[DEBUG DOMAIN] 6-Room Mechanics Test Dungeon",
+      72,
+      48,
+      16,
+      "0f94d339-50d0-4daf-aa01-88eeea870b2b",
+      "a0011223-3445-4556-8667-778899aabbcc",
+      "ambient_drip",
+      "{\"type\": \"NONE\", \"domain\": \"DEBUG_ISOLATED\", \"dungeon_grid_cols\": 3, \"dungeon_grid_rows\": 2, \"room_tiles\": 24}",
+      "2026-12-23T03:20:00Z",
+      "2026-12-23T03:20:00Z"
     ]
   ]
 }

@@ -6,6 +6,7 @@
  */
 
 import { bejsonEngine } from './bejsonEngine';
+import { renderDungeonTerrainAndMechanics } from './viewportDungeonRenderer';
 import type { WorldObjectEntry } from './viewportTypes';
 
 export interface TerrainRenderParams {
@@ -50,6 +51,11 @@ export function renderTerrainPass(params: TerrainRenderParams): void {
     shadowCaveWorldObjs,
     ganonsTowerWorldObjs
   } = params;
+
+  if (bejsonEngine.currentLevelSlug === 'debug_dungeon') {
+    renderDungeonTerrainAndMechanics(ctx, camX, camY, viewportWorldW, viewportWorldH, tick);
+    return;
+  }
 
   // 1. PASS 1 (BG1): TERRAIN BACKGROUND METATILE GRID RENDERING
   for (let r = minRow; r <= maxRow; r++) {

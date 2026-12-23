@@ -14,6 +14,7 @@ import { CutsceneDirectorVM } from '../lib/lib_bejson_Gaming_cutscene_vm';
 import { combatEngine } from '../lib/lib_bejson_Gaming_combat_engine';
 import { shadowEngine } from '../lib/lib_bejson_Gaming_shadow_engine';
 import { vfxEngine } from '../lib/lib_bejson_Gaming_vfx_library';
+import { dungeonEngine } from '../lib/lib_bejson_Gaming_dungeon_engine';
 
 export interface GameEventData {
   uuid: string;
@@ -74,6 +75,9 @@ export class Bejson105Engine {
     } else if (this.currentLevelSlug === 'debug_chamber') {
       this.playerX = 320;
       this.playerY = 320;
+    } else if (this.currentLevelSlug === 'debug_dungeon') {
+      this.playerX = 36 * 16 + 8;
+      this.playerY = 41 * 16 + 8;
     } else if (this.currentLevelSlug === 'ganons_tower') {
       this.playerX = 256;
       this.playerY = 448;
@@ -142,7 +146,9 @@ export class Bejson105Engine {
       { key: 'runtime_grid', url: '/data/runtime_grid/grid_cells.105.bejson' },
       { key: 'runtime_telemetry', url: '/data/runtime_telemetry/frame_telemetry.105.bejson' },
       { key: 'engine_config', url: '/config/engine_config/engine_config.105a.bejson' },
-      { key: 'project_meta', url: '/config/project_meta/bejson_project.105a.bejson' }
+      { key: 'project_meta', url: '/config/project_meta/bejson_project.105a.bejson' },
+      { key: 'debug_dungeon_rooms', url: '/data/debug_world/debug_dungeon_rooms.105a.bejson' },
+      { key: 'debug_dungeon_mechanics', url: '/data/debug_world/debug_dungeon_mechanics.105a.bejson' }
     ];
 
     for (const f of filesToLoad) {
@@ -170,6 +176,11 @@ export class Bejson105Engine {
       bejsonGaming.getDocument('triggers')
     );
     vfxEngine.loadFromDocument(bejsonGaming.getDocument('vfx_presets'));
+    dungeonEngine.loadFromDocuments(
+      bejsonGaming.getDocument('debug_dungeon_rooms'),
+      bejsonGaming.getDocument('debug_dungeon_mechanics'),
+      'debug_dungeon'
+    );
 
     // Initialize BEJSON-Driven Combat Engine (Swords, Tunics, Shields, Actor Stats & Rules)
     combatEngine.loadFromDocuments(
@@ -320,6 +331,9 @@ export class Bejson105Engine {
     }
     if (this.currentLevelSlug === 'debug_chamber') {
       if (this.isDebugChamberPillarTile(col, row)) return false;
+    }
+    if (this.currentLevelSlug === 'debug_dungeon') {
+      return !dungeonEngine.isSolidAtPixel(col * 16 + 8, row * 16 + 8);
     }
     return true;
   }

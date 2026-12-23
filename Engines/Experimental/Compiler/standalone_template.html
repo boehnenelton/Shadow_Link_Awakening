@@ -74,6 +74,7 @@
       <button id="btn-room-sanctuary" class="room-btn active">🏠 Shadow Cave [2]</button>
       <button id="btn-room-cavern" class="room-btn">🗺️ Overworld 8x8 [3]</button>
       <button id="btn-room-courtyard" class="room-btn">🏰 Ganon's Tower [4]</button>
+      <button id="btn-room-dungeon" class="room-btn">🗝️ Test Dungeon [5]</button>
     </div>
 
     <!-- SELECT: System & Debug Overlay -->
@@ -95,6 +96,7 @@
           <button id="btn-warp-overworld" style="background:#000; border:1px solid #3f3f46; color:#FFF; padding:6px; border-radius:6px; font-size:10px; cursor:pointer; font-family:monospace;">CORRUPTED HYRULE</button>
           <button id="btn-warp-tower" style="background:#000; border:1px solid #DE2626; color:#FFF; padding:6px; border-radius:6px; font-size:10px; cursor:pointer; font-family:monospace;">GANON'S TOWER</button>
           <button id="btn-warp-debug" style="background:#000; border:1px solid #f59e0b; color:#fbbf24; padding:6px; border-radius:6px; font-size:10px; cursor:pointer; font-family:monospace;">DEBUG CHAMBER</button>
+          <button id="btn-warp-dungeon" style="grid-column:span 2; background:#000; border:1px solid #DE2626; color:#FFFFFF; padding:6px; border-radius:6px; font-size:10px; font-weight:bold; cursor:pointer; font-family:monospace;">🗝️ TEST DUNGEON (6-ROOM LAB)</button>
           <div style="grid-column:span 2; display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-top:2px;">
             <button id="btn-warp-dim-oot" style="background:#000; border:1px solid #3f3f46; color:#e4e4e7; padding:5px 2px; border-radius:5px; font-size:9px; font-weight:bold; cursor:pointer; font-family:monospace;">W1: OoT</button>
             <button id="btn-warp-dim-ww" style="background:#000; border:1px solid #3f3f46; color:#e4e4e7; padding:5px 2px; border-radius:5px; font-size:9px; font-weight:bold; cursor:pointer; font-family:monospace;">W2: WW</button>
@@ -256,6 +258,8 @@
       if (slug === 'ganons_tower') return 'TOWER';
       if (slug === 'overworld_grid') return 'HYRULE';
       if (slug === 'shadow_cave') return 'CAVE';
+      if (slug === 'debug_dungeon') return 'DUNGEON';
+      if (slug === 'debug_chamber') return 'DEBUG';
       return 'PORTAL';
     }
 
@@ -623,7 +627,8 @@
     const yItemsCatalog = [
       { id: 'shadow_boomerang', name: 'Shadow Boomerang', icon: '🪃', desc: 'Stuns enemies & sweeps distant pickups' },
       { id: 'dark_bow', name: 'Dark Bow & Arrows', icon: '🏹', desc: 'Fires shadow arrows across the field' },
-      { id: 'shadow_crossbow', name: 'Shadow Crossbow', icon: '🎯', desc: 'High-impact crimson bolt projectile' }
+      { id: 'shadow_crossbow', name: 'Shadow Crossbow', icon: '🎯', desc: 'High-impact crimson bolt projectile' },
+      { id: 'dark_bombs', name: 'Shadow Bombs', icon: '💣', desc: 'Blasts cracked dungeon walls & foes' }
     ];
     let activeYItem = 'shadow_boomerang';
     let equippedSwordTier = 1, equippedTunicTier = 1, equippedShieldTier = 1;
@@ -799,6 +804,94 @@
       renderDialogBox();
     }
 
+    // ---- BEJSON 105a Pure-Data Dungeon Mechanics Runtime (Canonical Bundled JS Libs) ----
+    const E_GAMING_DUNGEON_INVALID = 'E_GAMING_416';
+    const E_GAMING_DUNGEON_ROOM_NOT_FOUND = 'E_GAMING_417';
+    const bejsonCore = {
+      _fieldMaps: new Map(),
+      buildFieldMapCache(key, fields) {
+        const map = new Map();
+        (fields || []).forEach((f, idx) => {
+          if (f && typeof f.name === 'string') map.set(f.name.trim(), idx);
+        });
+        this._fieldMaps.set(key, map);
+        return map;
+      },
+      getFieldValue(key, row, fieldName) {
+        const map = this._fieldMaps.get(key);
+        if (!map || !Array.isArray(row)) return null;
+        const idx = map.get(String(fieldName).trim());
+        if (idx === undefined || idx < 0 || idx >= row.length) return null;
+        const v = row[idx];
+        return typeof v === 'string' ? v.trim() : v;
+      }
+    };
+
+    /*__BEJSON_DUNGEON_LIBS__*/
+
+    const standaloneDungeon = dungeonEngine;
+    standaloneDungeon.loadFromDocuments(
+      bejson.getDoc('debug_dungeon_rooms'),
+      bejson.getDoc('debug_dungeon_mechanics'),
+      'debug_dungeon'
+    );
+
+    function syncStandaloneDungeonEnemies(room) {
+      if (!room || !Array.isArray(room.enemies)) { enemies = []; return; }
+      const sv = standaloneDungeon.getSaveState();
+      if (sv && Array.isArray(sv.clearedEnemyRooms) && sv.clearedEnemyRooms.includes(room.roomId)) {
+        enemies = [];
+        return;
+      }
+      enemies = room.enemies.map((sp, idx) => {
+        const maxHp = Math.max(12, (Number(sp.hp) || 4) * 12);
+        return {
+          id: sp.id || `${room.roomId}_e_${idx}`,
+          type: sp.is_boss ? 'guard' : 'slime',
+          name: sp.label || sp.archetype || 'Dungeon Foe',
+          x: (Number(sp.tile_x) || 36) * tileUnitPx + 8,
+          y: (Number(sp.tile_y) || 36) * tileUnitPx + 8,
+          hp: maxHp, maxHp,
+          attack: sp.is_boss ? 16 : 8,
+          hurtTime: 0, knockback: { vx: 0, vy: 0 }, aiState: 'PATROL', aiTimer: 25
+        };
+      });
+    }
+
+    standaloneDungeon.setCallbacks({
+      onSfx: (kind) => {
+        if (kind === 'UNLOCK' || kind === 'CHIME' || kind === 'CHEST' || kind === 'WARP') playTone(659, 988, 0.22, 'triangle', 0.24);
+        else if (kind === 'SWITCH' || kind === 'TOGGLE') playTone(587, 783, 0.14, 'triangle', 0.22);
+        else if (kind === 'EXPLODE') { shakeTimer = 14; shakeIntensity = 5; flashOverlay = { alpha: 0.35, color: '#DE2626' }; playTone(120, 45, 0.24, 'sawtooth', 0.32); }
+        else if (kind === 'POT') playTone(900, 260, 0.1, 'sawtooth', 0.22);
+        else if (kind === 'PUSH') playTone(180, 110, 0.12, 'sawtooth', 0.2);
+        else if (kind === 'DAMAGE') playTone(140, 70, 0.14, 'square', 0.26);
+      },
+      onDamagePlayer: (dmg, kbX, kbY) => {
+        if (isGodMode || playerHurtTime > 0) return;
+        playerHp = Math.max(0, playerHp - dmg * 6);
+        playerHurtTime = 24;
+        playerKnockback = { vx: (kbX || 0) * 0.08, vy: (kbY || 0) * 0.08 };
+        flashOverlay = { alpha: 0.4, color: '#DE2626' };
+      },
+      onHealPlayer: (hearts, isFull, addMaxHearts) => {
+        if (addMaxHearts) playerMaxHp += addMaxHearts * combatRules.hpPerHeart;
+        if (isFull) playerHp = playerMaxHp;
+        else if (hearts) playerHp = Math.min(playerMaxHp, playerHp + hearts * combatRules.hpPerHeart);
+      },
+      onGrantRupees: (amt) => { rupees += amt; },
+      onUnlockItem: (slug) => {
+        activeYItem = slug === 'bomb' ? 'dark_bombs' : slug;
+        if (activeYItem === 'dark_bombs') bombs = Math.max(bombs, 20);
+      },
+      onWarpPlayer: (tx, ty) => { px = tx * tileUnitPx + 8; py = ty * tileUnitPx + 8; },
+      onRoomEntered: (room) => { syncStandaloneDungeonEnemies(room); },
+      onDungeonReset: () => {
+        const cur = standaloneDungeon.getRoomAtPixel(px, py);
+        syncStandaloneDungeonEnemies(cur);
+      }
+    });
+
     // ---- Level Switching & Entity Spawning ----
     function switchLevel(rawSlug, spawnX = null, spawnY = null) {
       let slug = rawSlug;
@@ -806,7 +899,7 @@
       else if (rawSlug === 'forgotten_cavern' || rawSlug === 'castle_courtyard') slug = 'overworld_grid';
 
       const lvl = levelsBySlug.get(slug);
-      if (lvl && (!lvl.isEnabled || lvl.victoryType === 'DIMENSION_DISABLED') && slug !== 'debug_chamber') {
+      if (lvl && (!lvl.isEnabled || lvl.victoryType === 'DIMENSION_DISABLED') && slug !== 'debug_chamber' && slug !== 'debug_dungeon') {
         playTone(140, 60, 0.14, 'square', 0.3);
         return;
       }
@@ -816,8 +909,8 @@
       renderDialogBox();
       currentLevelSlug = slug;
       triggerVfxPreset('vfx_clear');
-      tilesW = lvl ? lvl.width : (isOverworldLevel(slug) ? 256 : (slug === 'debug_chamber' ? 64 : 32));
-      tilesH = lvl ? lvl.height : (isOverworldLevel(slug) ? 256 : (slug === 'debug_chamber' ? 64 : 32));
+      tilesW = lvl ? lvl.width : (isOverworldLevel(slug) ? 256 : (slug === 'debug_dungeon' ? 72 : (slug === 'debug_chamber' ? 64 : 32)));
+      tilesH = lvl ? lvl.height : (isOverworldLevel(slug) ? 256 : (slug === 'debug_dungeon' ? 48 : (slug === 'debug_chamber' ? 64 : 32)));
       mapWorldWidth = tilesW * tileUnitPx;
       mapWorldHeight = tilesH * tileUnitPx;
 
@@ -826,11 +919,15 @@
       else if (isOverworldLevel(slug)) { px = 2304; py = 2304; }
       else if (slug === 'ganons_tower') { px = 256; py = 408; }
       else if (slug === 'shadow_cave') { px = 256; py = 256; }
+      else if (slug === 'debug_dungeon') { px = 36 * 16 + 8; py = 41 * 16 + 8; }
       else { px = mapWorldWidth / 2; py = mapWorldHeight / 2 + 40; }
 
       projectiles = [];
 
-      if (slug === 'debug_chamber') {
+      if (slug === 'debug_dungeon') {
+        props = [];
+        syncStandaloneDungeonEnemies(standaloneDungeon.getRoomAtPixel(px, py));
+      } else if (slug === 'debug_chamber') {
         props = [
           { id: 'ped_boomerang', x: px - 120, y: py - 160, type: 'pedestal', itemId: 'shadow_boomerang', icon: '🪃', title: 'BOOMERANG', destroyed: false },
           { id: 'ped_bow', x: px - 40, y: py - 160, type: 'pedestal', itemId: 'dark_bow', icon: '🏹', title: 'DARK BOW', destroyed: false },
@@ -875,14 +972,16 @@
       }
 
       // Sync room bar button highlight
-      const btnMap = { debug_chamber: 'btn-room-debug', shadow_cave: 'btn-room-sanctuary', overworld_grid: 'btn-room-cavern', ganons_tower: 'btn-room-courtyard' };
+      const btnMap = { debug_chamber: 'btn-room-debug', debug_dungeon: 'btn-room-dungeon', shadow_cave: 'btn-room-sanctuary', overworld_grid: 'btn-room-cavern', ganons_tower: 'btn-room-courtyard' };
       Object.values(btnMap).forEach(id => document.getElementById(id)?.classList.remove('active'));
       if (btnMap[slug]) document.getElementById(btnMap[slug])?.classList.add('active');
 
       const realmLbl = document.getElementById('label-active-realm');
       if (realmLbl) {
-        realmLbl.textContent = slug === 'debug_chamber' ? '[DEBUG DOMAIN] TEST CHAMBER' : `[GAME WORLD] ${slug.toUpperCase()}`;
-        realmLbl.style.color = slug === 'debug_chamber' ? '#fbbf24' : '#34d399';
+        realmLbl.textContent = slug === 'debug_dungeon'
+          ? '[DEBUG DOMAIN] TEST DUNGEON (6-ROOM LAB)'
+          : slug === 'debug_chamber' ? '[DEBUG DOMAIN] TEST CHAMBER' : `[GAME WORLD] ${slug.toUpperCase()}`;
+        realmLbl.style.color = (slug === 'debug_chamber' || slug === 'debug_dungeon') ? '#fbbf24' : '#34d399';
       }
 
       flashOverlay = { alpha: 0.25, color: '#DE2626' };
@@ -891,6 +990,9 @@
 
     // ---- Combat, Y-Items & Interact ----
     function isSolidAt(testX, testY, halfW = 6, topOff = 2, botOff = 7) {
+      if (currentLevelSlug === 'debug_dungeon') {
+        return standaloneDungeon.isSolidRect(testX - halfW, testY - topOff, halfW * 2, topOff + botOff);
+      }
       const minC = Math.floor((testX - halfW) / tileUnitPx);
       const maxC = Math.floor((testX + halfW) / tileUnitPx);
       const minR = Math.floor((testY - topOff) / tileUnitPx);
@@ -941,11 +1043,25 @@
           playTone(140, 40, 0.12, 'sawtooth', 0.35);
         }
       });
+      if (currentLevelSlug === 'debug_dungeon') {
+        standaloneDungeon.onAttackHitbox({ x: hx - 22, y: hy - 22, w: 44, h: 44 }, 'SWORD', { x: px - 6, y: py - 4, w: 12, h: 11 });
+      }
     }
 
     function doYItem() {
       if (activeDialogNodes || yItemCooldown > 0) return;
       yItemCooldown = 18;
+      if (activeYItem === 'dark_bombs') {
+        if (bombs <= 0) return;
+        bombs--;
+        shakeTimer = 14; shakeIntensity = 5;
+        flashOverlay = { alpha: 0.35, color: '#DE2626' };
+        playTone(130, 45, 0.22, 'sawtooth', 0.32);
+        if (currentLevelSlug === 'debug_dungeon') {
+          standaloneDungeon.onAttackHitbox({ x: px - 36, y: py - 36, w: 72, h: 72 }, 'BOMB', { x: px - 6, y: py - 4, w: 12, h: 11 });
+        }
+        return;
+      }
       let vx = 0, vy = 0;
       const sp = activeYItem === 'shadow_boomerang' ? 4.2 : 5.6;
       if (playerFacing === 'UP') vy = -sp;
@@ -965,6 +1081,9 @@
 
     function doInteract() {
       if (activeDialogNodes) { advanceDialog(); return; }
+      if (currentLevelSlug === 'debug_dungeon') {
+        if (standaloneDungeon.tryInteract(px, py, bombs > 0)) return;
+      }
       for (const trg of triggersList) {
         if (!trg.enabled || trg.hookType !== 'ON_INTERACT' || trg.levelSlug !== currentLevelSlug || !trg.bounds) continue;
         const b = trg.bounds;
@@ -1202,6 +1321,7 @@
       if (k === '2') switchLevel('shadow_cave', 256, 256);
       if (k === '3') switchLevel('overworld_grid', 1792, 1808);
       if (k === '4') switchLevel('ganons_tower', 256, 408);
+      if (k === '5' && isDebugMode) switchLevel('debug_dungeon');
 
       if (k === 'w' || k === 'a' || k === 's' || k === 'd' || k.startsWith('arrow')) {
         document.getElementById('joystick')?.classList.add('active');
@@ -1370,6 +1490,7 @@
     document.getElementById('btn-warp-overworld').addEventListener('click', () => { if (isDebugMode) { switchLevel('overworld_grid', 1792, 1808); setStatusMsg('WARPED -> OVERWORLD'); } });
     document.getElementById('btn-warp-tower').addEventListener('click', () => { if (isDebugMode) { switchLevel('ganons_tower', 256, 408); setStatusMsg("WARPED -> GANON'S TOWER"); } });
     document.getElementById('btn-warp-debug').addEventListener('click', () => { if (isDebugMode) { switchLevel('debug_chamber'); setStatusMsg('WARPED -> DEBUG CHAMBER'); } });
+    document.getElementById('btn-warp-dungeon')?.addEventListener('click', () => { if (isDebugMode) { switchLevel('debug_dungeon'); setStatusMsg('WARPED -> TEST DUNGEON (6-ROOM LAB)'); } });
     [
       { id: 'btn-warp-dim-oot', slug: 'dim_oot_overworld', label: 'W1: OoT' },
       { id: 'btn-warp-dim-ww', slug: 'dim_ww_overworld', label: 'W2: WW' },
@@ -1385,6 +1506,7 @@
     document.getElementById('btn-room-sanctuary').addEventListener('click', () => switchLevel('shadow_cave', 256, 256));
     document.getElementById('btn-room-cavern').addEventListener('click', () => switchLevel('overworld_grid', 1792, 1808));
     document.getElementById('btn-room-courtyard').addEventListener('click', () => switchLevel('ganons_tower', 256, 408));
+    document.getElementById('btn-room-dungeon')?.addEventListener('click', () => { if (isDebugMode) switchLevel('debug_dungeon'); });
 
     // ---- Simulation Update ----
     function update() {
@@ -1447,6 +1569,18 @@
       dx += playerKnockback.vx; dy += playerKnockback.vy;
       playerKnockback.vx *= 0.85; playerKnockback.vy *= 0.85;
 
+      if (currentLevelSlug === 'debug_dungeon' && standaloneDungeon.isLoaded()) {
+        const aliveInRoom = enemies.filter(e => e.hp > 0).length;
+        const dTick = standaloneDungeon.tickFrame(
+          1 / 60,
+          { x: px - 6, y: py - 4, w: 12, h: 11 },
+          { dx: dx / (speed || 1), dy: dy / (speed || 1) },
+          aliveInRoom
+        );
+        dx += dTick.conveyorVx / 60;
+        dy += dTick.conveyorVy / 60;
+      }
+
       // Axis-separated BEJSON solid tile + prop collision
       const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
       let nx = px, ny = py;
@@ -1496,6 +1630,9 @@
           } else {
             p.x += p.vx; p.y += p.vy;
           }
+          if (currentLevelSlug === 'debug_dungeon') {
+            standaloneDungeon.onAttackHitbox({ x: p.x - 10, y: p.y - 10, w: 20, h: 20 }, 'BOOMERANG', { x: px - 6, y: py - 4, w: 12, h: 11 });
+          }
           props.forEach(pr => {
             if (!pr.destroyed && pr.type !== 'chest' && pr.type !== 'pedestal' && Math.hypot(pr.x - p.x, pr.y - p.y) < 16) {
               pr.destroyed = true; rupees += 5;
@@ -1503,6 +1640,9 @@
           });
         } else {
           p.x += p.vx; p.y += p.vy;
+          if (currentLevelSlug === 'debug_dungeon' && standaloneDungeon.onAttackHitbox({ x: p.x - 6, y: p.y - 6, w: 12, h: 12 }, 'ARROW', { x: px - 6, y: py - 4, w: 12, h: 11 })) {
+            return false;
+          }
           if (isSolidAt(p.x, p.y, 3, 3, 3)) return false;
           for (const e of enemies) {
             if (e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) < 16) {
@@ -1681,7 +1821,15 @@
 
       // Clamp camera cleanly per domain
       let minCX = 0, minCY = 0, maxCX = Math.max(0, mapWorldWidth - vw), maxCY = Math.max(0, mapWorldHeight - vh);
-      if (isOverworldLevel(currentLevelSlug)) {
+      if (currentLevelSlug === 'debug_dungeon') {
+        const curRm = standaloneDungeon.getRoomAtPixel(px, py);
+        const rb = curRm ? standaloneDungeon.getRoomCameraBounds(curRm) : null;
+        if (rb) {
+          minCX = rb.minX; minCY = rb.minY;
+          maxCX = Math.max(rb.minX, rb.maxX - vw);
+          maxCY = Math.max(rb.minY, rb.maxY - vh);
+        }
+      } else if (isOverworldLevel(currentLevelSlug)) {
         const secX = Math.floor(px / 512) * 512, secY = Math.floor(py / 512) * 512;
         minCX = secX; minCY = secY; maxCX = secX + 512 - vw; maxCY = secY + 512 - vh;
       }
@@ -1692,14 +1840,18 @@
       ctx.scale(zoomScale, zoomScale);
       ctx.translate(-camX, -camY);
 
-      const minC = Math.max(0, Math.floor(camX / tileUnitPx) - 1);
-      const maxC = Math.min(tilesW - 1, Math.ceil((camX + vw) / tileUnitPx) + 1);
-      const minR = Math.max(0, Math.floor(camY / tileUnitPx) - 1);
-      const maxR = Math.min(tilesH - 1, Math.ceil((camY + vh) / tileUnitPx) + 1);
+      if (currentLevelSlug === 'debug_dungeon' && standaloneDungeon.isLoaded()) {
+        renderDungeonTerrainAndMechanics(ctx, camX, camY, vw, vh, tickCount);
+      } else {
+        const minC = Math.max(0, Math.floor(camX / tileUnitPx) - 1);
+        const maxC = Math.min(tilesW - 1, Math.ceil((camX + vw) / tileUnitPx) + 1);
+        const minR = Math.max(0, Math.floor(camY / tileUnitPx) - 1);
+        const maxR = Math.min(tilesH - 1, Math.ceil((camY + vh) / tileUnitPx) + 1);
 
-      for (let r = minR; r <= maxR; r++) {
-        for (let c = minC; c <= maxC; c++) {
-          renderTerrainTile(c, r, c * tileUnitPx, r * tileUnitPx, getTileAt(currentLevelSlug, c, r));
+        for (let r = minR; r <= maxR; r++) {
+          for (let c = minC; c <= maxC; c++) {
+            renderTerrainTile(c, r, c * tileUnitPx, r * tileUnitPx, getTileAt(currentLevelSlug, c, r));
+          }
         }
       }
 
@@ -2010,30 +2162,50 @@
       ctx.fillStyle = '#09090b'; ctx.fillRect(0, canvas.height - 22, canvas.width, 22);
       ctx.fillStyle = '#DE2626'; ctx.font = '10px monospace';
       const secHex = (((Math.min(7, py >> 9)) << 3) | Math.min(7, px >> 9)).toString(16).toUpperCase().padStart(2, '0');
-      const label = currentLevelSlug === 'overworld_grid'
+      const activeDungeonRm = currentLevelSlug === 'debug_dungeon' ? standaloneDungeon.getRoomAtPixel(px, py) : null;
+      const label = currentLevelSlug === 'debug_dungeon'
+        ? `TEST DUNGEON · ${activeDungeonRm ? activeDungeonRm.displayName : 'ATRIUM'}`
+        : currentLevelSlug === 'overworld_grid'
         ? `CORRUPTED HYRULE SEC 0x${secHex}`
         : isOverworldLevel(currentLevelSlug)
         ? `${getWorldShortLabel(currentLevelSlug)} · EMPTY SEC 0x${secHex}`
         : currentLevelSlug.toUpperCase();
       ctx.fillText(`${label} | XY:(${Math.round(px)},${Math.round(py)})`, 12, canvas.height - 7);
+
+      if (currentLevelSlug === 'debug_dungeon' && standaloneDungeon.isLoaded()) {
+        renderDungeonHudOverlay(ctx, canvas.width, canvas.height, px, py);
+      }
     }
 
     window.__SS_EXP_DEBUG__ = {
-      getState: () => ({
-        level: currentLevelSlug,
-        px: Math.round(px),
-        py: Math.round(py),
-        facing: playerFacing,
-        hp: playerHp,
-        yItem: activeYItem,
-        debugMode: isDebugMode,
-        godMode: isGodMode,
-        dialogOpen: Boolean(activeDialogNodes),
-        vfx: activeVfx ? activeVfx.slug : null,
-        totalDatasets: EMBEDDED_BEJSON_BUNDLE.Total_Datasets || 0,
-        spritesCached: spriteCache.size,
-        overworldSectorsLoaded: overworldSectors.size
-      }),
+      getState: () => {
+        const dSave = standaloneDungeon.getSaveState();
+        const dRm = standaloneDungeon.getRoomAtPixel(px, py);
+        return {
+          level: currentLevelSlug,
+          px: Math.round(px),
+          py: Math.round(py),
+          facing: playerFacing,
+          hp: playerHp,
+          yItem: activeYItem,
+          debugMode: isDebugMode,
+          godMode: isGodMode,
+          dialogOpen: Boolean(activeDialogNodes),
+          vfx: activeVfx ? activeVfx.slug : null,
+          totalDatasets: EMBEDDED_BEJSON_BUNDLE.Total_Datasets || 0,
+          spritesCached: spriteCache.size,
+          overworldSectorsLoaded: overworldSectors.size,
+          dungeonLoaded: standaloneDungeon.isLoaded(),
+          dungeonRoomsCount: standaloneDungeon.getRooms().length,
+          dungeonRoom: dRm ? dRm.roomId : null,
+          dungeonKeys: dSave.smallKeys,
+          hasBossKey: dSave.hasBossKey,
+          hasMap: dSave.hasMap,
+          hasCompass: dSave.hasCompass,
+          crystalState: dSave.crystalState
+        };
+      },
+      dungeon: standaloneDungeon,
       triggerVfxPreset,
       switchLevel
     };

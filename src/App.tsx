@@ -44,7 +44,7 @@ export default function App() {
   const [debugResetNonce, setDebugResetNonce] = useState(0);
 
   const warpToDebugArea = () => {
-    if (bejsonEngine.currentLevelSlug !== 'debug_chamber') {
+    if (bejsonEngine.currentLevelSlug !== 'debug_chamber' && bejsonEngine.currentLevelSlug !== 'debug_dungeon') {
       setSavedRealWorldSlug(bejsonEngine.currentLevelSlug);
     }
     setIsDebugMode(true);
@@ -66,9 +66,32 @@ export default function App() {
     soundEngine.playChimeSFX();
   };
 
+  const warpToDebugDungeon = () => {
+    if (bejsonEngine.currentLevelSlug !== 'debug_chamber' && bejsonEngine.currentLevelSlug !== 'debug_dungeon') {
+      setSavedRealWorldSlug(bejsonEngine.currentLevelSlug);
+    }
+    setIsDebugMode(true);
+    setActiveDialogue(null);
+    bejsonEngine.dialogEngine.close();
+    bejsonEngine.cutsceneVM.resetSession();
+    bejsonEngine.currentLevelSlug = 'debug_dungeon';
+    bejsonEngine.playerX = 36 * 16 + 8;
+    bejsonEngine.playerY = 41 * 16 + 8;
+    spatialWorldEngine.activeDomain = 'DEBUG';
+    bejsonEngine.cutsceneVM.notifyLevelChanged('debug_dungeon');
+    setIsSettingsOpen(false);
+    setIsSubScreenOpen(false);
+    setIsWorldMapOpen(false);
+    if (!inGame) {
+      setInGame(true);
+      soundEngine.playMusic();
+    }
+    soundEngine.playChimeSFX();
+  };
+
   const handleToggleDebugMode = (enable: boolean) => {
     if (enable) {
-      if (!isDebugMode && bejsonEngine.currentLevelSlug !== 'debug_chamber') {
+      if (!isDebugMode && bejsonEngine.currentLevelSlug !== 'debug_chamber' && bejsonEngine.currentLevelSlug !== 'debug_dungeon') {
         setSavedRealWorldSlug(bejsonEngine.currentLevelSlug);
       }
       setIsDebugMode(true);
@@ -86,7 +109,7 @@ export default function App() {
       setActiveDialogue(null);
       bejsonEngine.dialogEngine.close();
       bejsonEngine.cutsceneVM.resetSession();
-      const target = (savedRealWorldSlug && savedRealWorldSlug !== 'debug_chamber') ? savedRealWorldSlug : 'shadow_cave';
+      const target = (savedRealWorldSlug && savedRealWorldSlug !== 'debug_chamber' && savedRealWorldSlug !== 'debug_dungeon') ? savedRealWorldSlug : 'shadow_cave';
       bejsonEngine.currentLevelSlug = target;
       if (target === 'overworld_grid' || bejsonEngine.isOverworldLevel(target)) {
         bejsonEngine.playerX = 1792;
@@ -221,6 +244,7 @@ export default function App() {
           isDebugMode={isDebugMode}
           onToggleDebugMode={handleToggleDebugMode}
           onWarpToDebug={warpToDebugArea}
+          onWarpToDebugDungeon={warpToDebugDungeon}
         />
         <MetaUIModal
           isOpen={isMetaUIOpen}
@@ -309,6 +333,7 @@ export default function App() {
         isDebugMode={isDebugMode}
         onToggleDebugMode={handleToggleDebugMode}
         onWarpToDebug={warpToDebugArea}
+        onWarpToDebugDungeon={warpToDebugDungeon}
       />
 
       <MetaUIModal

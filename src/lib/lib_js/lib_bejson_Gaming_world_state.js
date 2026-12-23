@@ -448,7 +448,7 @@ export class WorldStateManager {
   }
 
   getTrackedQuestSummary(levelSlug) {
-    const isDebugLevel = levelSlug === 'debug_chamber';
+    const isDebugLevel = levelSlug === 'debug_chamber' || levelSlug === 'debug_dungeon';
     const matchingDefs = Array.from(this.questDefs.values()).filter(d => {
       if (!levelSlug) return true;
       const isDebugQuest = d.category === 'DEBUG_TRIAL' || d.slug.startsWith('dbg_');

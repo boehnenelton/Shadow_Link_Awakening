@@ -19,6 +19,7 @@ import { vfxEngine } from '../lib/lib_bejson_Gaming_vfx_library';
 import { CutsceneRuntimeBridge } from '../lib/lib_bejson_Gaming_cutscene_vm';
 import { ActiveDialogSnapshot } from '../lib/lib_bejson_Gaming_dialog_engine';
 import { combatEngine, CombatAffinity, ChargeAttackMode } from '../lib/lib_bejson_Gaming_combat_engine';
+import { dungeonEngine, DungeonRoomDef } from '../lib/lib_bejson_Gaming_dungeon_engine';
 import {
   DestructibleProp,
   EnemyState,
@@ -219,6 +220,94 @@ export const GameViewport: React.FC<Props> = ({
       });
     enemiesRef.current = enemyList;
   }, []);
+
+  const syncDungeonRoomEnemies = useCallback((room: DungeonRoomDef | null) => {
+    if (!room || bejsonEngine.currentLevelSlug !== 'debug_dungeon') return;
+    if (dungeonEngine.getSaveState().clearedEnemyRooms.includes(room.roomId)) {
+      enemiesRef.current = [];
+      return;
+    }
+    enemiesRef.current = room.enemies.map(spec => ({
+      id: spec.id,
+      name: spec.label,
+      type: spec.is_boss ? 'guard' : 'slime',
+      x: spec.tile_x * 16 + 8,
+      y: spec.tile_y * 16 + 8,
+      hp: spec.hp * 12,
+      maxHp: spec.hp * 12,
+      attack: spec.is_boss ? 16 : 8,
+      defense: spec.is_boss ? 4 : 1,
+      affinity: spec.is_boss ? 'HOLY' : 'DARK',
+      facing: 'DOWN',
+      hurtTime: 0,
+      staggerTimer: 0,
+      knockback: { vx: 0, vy: 0 }
+    }));
+  }, []);
+
+  useEffect(() => {
+    dungeonEngine.setCallbacks({
+      onSfx: (kind) => {
+        if (kind === 'UNLOCK' || kind === 'CHIME' || kind === 'CHEST' || kind === 'WARP') {
+          soundEngine.playChimeSFX();
+          if (kind === 'CHEST' || kind === 'WARP') screenEffects.triggerFlash('#FFFFFF', 0.25, 0.16);
+        } else if (kind === 'EXPLODE') {
+          soundEngine.playThunderCrackSFX();
+          screenEffects.triggerShake(10, 0.35);
+          screenEffects.triggerFlash('#DE2626', 0.4, 0.22);
+        } else if (kind === 'POT') {
+          soundEngine.playPotBreakSFX();
+        } else if (kind === 'DAMAGE') {
+          soundEngine.playHitSFX();
+          screenEffects.triggerShake(7, 0.24);
+          screenEffects.triggerFlash('#DE2626', 0.4, 0.2);
+        } else {
+          soundEngine.playHitSFX();
+        }
+      },
+      onGrantRupees: (amt) => {
+        shadowEngine.rupees = Math.min(shadowEngine.maxRupees, shadowEngine.rupees + amt);
+        shadowEngine.notify();
+      },
+      onHealPlayer: (amt, fullHeal, addMaxHp) => {
+        if (addMaxHp) {
+          bejsonEngine.playerMaxHp += addMaxHp * 4;
+        }
+        if (fullHeal) {
+          bejsonEngine.fullHeal();
+        } else if (amt > 0) {
+          bejsonEngine.playerHp = Math.min(bejsonEngine.playerMaxHp, bejsonEngine.playerHp + amt * 4);
+        }
+      },
+      onDamagePlayer: (dmg, knockX, knockY) => {
+        if (bejsonEngine.isGodMode || playerHurtRef.current > 0 || bejsonEngine.isGameOver) return;
+        const hpLoss = Math.max(4, dmg * 8);
+        bejsonEngine.playerHp = Math.max(0, bejsonEngine.playerHp - hpLoss);
+        if (bejsonEngine.playerHp <= 0) bejsonEngine.isGameOver = true;
+        playerHurtRef.current = 28;
+        playerKnockbackRef.current = { vx: knockX * 0.08, vy: knockY * 0.08 };
+        pushCombatPopup(bejsonEngine.playerX, bejsonEngine.playerY - 18, `-${hpLoss} HP`, '#DE2626', 40);
+      },
+      onUnlockItem: (itemSlug) => {
+        const canonical = itemSlug === 'bomb' ? 'dark_bombs' : itemSlug;
+        shadowEngine.unlockYItem(canonical, true);
+        shadowEngine.bombs = shadowEngine.maxBombs;
+        shadowEngine.notify();
+      },
+      onWarpPlayer: (wx, wy) => {
+        bejsonEngine.playerX = wx;
+        bejsonEngine.playerY = wy;
+        screenEffects.triggerFlash('#FFFFFF', 0.35, 0.2);
+      },
+      onRoomEntered: (room) => {
+        syncDungeonRoomEnemies(room);
+      },
+      onDungeonReset: () => {
+        const cur = dungeonEngine.getRoomAtPixel(bejsonEngine.playerX, bejsonEngine.playerY);
+        syncDungeonRoomEnemies(cur);
+      }
+    });
+  }, [pushCombatPopup, syncDungeonRoomEnemies]);
 
   const openChestProp = useCallback((prop: DestructibleProp): DestructibleProp => {
     if (prop.opened || (prop.cooldownTimer && prop.cooldownTimer > 0)) return prop;
@@ -548,6 +637,14 @@ export const GameViewport: React.FC<Props> = ({
 
       const boxHalf = Math.round(14 + reach * 0.25);
 
+      if (bejsonEngine.currentLevelSlug === 'debug_dungeon') {
+        dungeonEngine.onAttackHitbox(
+          { x: hitX - boxHalf, y: hitY - boxHalf, w: boxHalf * 2, h: boxHalf * 2 },
+          'SWORD',
+          { x: px - 6, y: py - 4, w: 12, h: 11 }
+        );
+      }
+
       // Cut bushes / break pots / open chests / activate pedestals with AABB check
       propsRef.current = propsRef.current.map(prop => {
         if (!prop.destroyed && physicsEngine.checkAABBRaw(hitX - boxHalf, hitY - boxHalf, boxHalf * 2, boxHalf * 2, prop.x - 10, prop.y - 10, 20, 20)) {
@@ -703,6 +800,14 @@ export const GameViewport: React.FC<Props> = ({
       return enemy;
     });
 
+    if (bejsonEngine.currentLevelSlug === 'debug_dungeon') {
+      dungeonEngine.onAttackHitbox(
+        { x: px - spinRadius, y: py - spinRadius, w: spinRadius * 2, h: spinRadius * 2 },
+        'SWORD',
+        { x: px - 6, y: py - 4, w: 12, h: 11 }
+      );
+    }
+
     // Cut all surrounding bushes & pots
     propsRef.current = propsRef.current.map(prop => {
       if (!prop.destroyed && physicsEngine.checkAABBRaw(px - spinRadius, py - spinRadius, spinRadius * 2, spinRadius * 2, prop.x - 10, prop.y - 10, 20, 20)) {
@@ -857,6 +962,13 @@ export const GameViewport: React.FC<Props> = ({
     const px = bejsonEngine.playerX;
     const py = bejsonEngine.playerY;
 
+    // 3.5 BEJSON 105a Test Dungeon Interactive Mechanics (Chests, Pedestals, Locked Doors, Torches, Reset Pad, Return Warp)
+    if (bejsonEngine.currentLevelSlug === 'debug_dungeon') {
+      if (dungeonEngine.tryInteract(px, py, shadowEngine.bombs > 0)) {
+        return;
+      }
+    }
+
     // 4. Check INTERACT_DOOR BEJSON Portals (walk-through rifts that prompt confirmation dialogue)
     const tileUnitPx = 16;
     const portals = bejsonEngine.getPortalsForLevel(bejsonEngine.currentLevelSlug);
@@ -977,6 +1089,14 @@ export const GameViewport: React.FC<Props> = ({
         if (e.key === ' ') e.preventDefault();
         executeInteract();
       }
+      if (key === '5' && !wasDown && isDebugMode) {
+        bejsonEngine.currentLevelSlug = 'debug_dungeon';
+        bejsonEngine.playerX = 36 * 16 + 8;
+        bejsonEngine.playerY = 41 * 16 + 8;
+        spatialWorldEngine.activeDomain = 'DEBUG';
+        bejsonEngine.cutsceneVM.notifyLevelChanged('debug_dungeon');
+        soundEngine.playChimeSFX();
+      }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
@@ -997,7 +1117,7 @@ export const GameViewport: React.FC<Props> = ({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [executeSwordSlash, executeYItem, executeInteract, onOpenWorldMap]);
+  }, [executeSwordSlash, executeYItem, executeInteract, onOpenWorldMap, isDebugMode]);
 
   // Main Render & AABB Physics Game Loop (60 FPS)
   useEffect(() => {
@@ -1060,7 +1180,12 @@ export const GameViewport: React.FC<Props> = ({
       // Keep enemies & destructible props strictly synced across any map/menu/portal warp
       if (lastSyncedLevelSlugRef.current !== bejsonEngine.currentLevelSlug) {
         lastSyncedLevelSlugRef.current = bejsonEngine.currentLevelSlug;
-        syncEnemiesForLevel(bejsonEngine.currentLevelSlug);
+        if (bejsonEngine.currentLevelSlug === 'debug_dungeon') {
+          const entryRoom = dungeonEngine.getRoomAtPixel(bejsonEngine.playerX, bejsonEngine.playerY);
+          syncDungeonRoomEnemies(entryRoom);
+        } else {
+          syncEnemiesForLevel(bejsonEngine.currentLevelSlug);
+        }
         syncPropsForLevel(bejsonEngine.currentLevelSlug);
       }
 
@@ -1160,6 +1285,9 @@ export const GameViewport: React.FC<Props> = ({
         : [];
       const isOverworldSolidAt = (testX: number, testY: number, halfW = 6, topOff = 2, botOff = 7): boolean => {
         const lvlSlug = bejsonEngine.currentLevelSlug;
+        if (lvlSlug === 'debug_dungeon') {
+          return dungeonEngine.isSolidRect(testX - halfW, testY - topOff, halfW * 2, topOff + botOff);
+        }
         const lvlIsOverworld = bejsonEngine.isOverworldLevel(lvlSlug);
         if (!lvlIsOverworld && lvlSlug !== 'debug_chamber' && lvlSlug !== 'shadow_cave' && lvlSlug !== 'ganons_tower') return false;
         const minC = Math.floor((testX - halfW) / tileUnitPx);
@@ -1227,6 +1355,21 @@ export const GameViewport: React.FC<Props> = ({
         return false;
       };
 
+      // Step BEJSON 105a Dungeon Mechanics Engine (Push-Blocks, Switches, Bump-to-Unlock Doors, Blade Traps, Spikes, Conveyors, Kill-All Rooms)
+      let activeDungeonRoom: DungeonRoomDef | null = null;
+      if (bejsonEngine.currentLevelSlug === 'debug_dungeon' && dungeonEngine.isLoaded()) {
+        const aliveInRoom = enemiesRef.current.filter(e => e.hp > 0).length;
+        const dTick = dungeonEngine.tickFrame(
+          1 / 60,
+          { x: bejsonEngine.playerX - 6, y: bejsonEngine.playerY - 4, w: 12, h: 11 },
+          { dx: dx / (speed || 1), dy: dy / (speed || 1) },
+          aliveInRoom
+        );
+        activeDungeonRoom = dTick.currentRoom;
+        dx += dTick.conveyorVx / 60;
+        dy += dTick.conveyorVy / 60;
+      }
+
       // AABB Bounding Box Collision Check for Player against Map Boundaries, Solid BEJSON Tiles & Props
       const moveSteps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
       const stepDx = dx / moveSteps;
@@ -1271,12 +1414,15 @@ export const GameViewport: React.FC<Props> = ({
       screenEffects.update(1 / 60);
       vfxEngine.update(1 / 60, canvas.width, canvas.height);
 
-      // Dynamic Camera Viewport Follow System with $0600 Sector / Supertile Clamping
+      // Dynamic Camera Viewport Follow System with $0600 Sector / Supertile / Dungeon Room Clamping
       const zoomScale = 1.25;
       const viewportWorldW = canvas.width / zoomScale;
       const viewportWorldH = canvas.height / zoomScale;
 
-      if (isOverworld) {
+      if (bejsonEngine.currentLevelSlug === 'debug_dungeon' && activeDungeonRoom) {
+        spatialWorldEngine.activeDomain = 'DEBUG';
+        spatialWorldEngine.cameraClamps = dungeonEngine.getRoomCameraBounds(activeDungeonRoom);
+      } else if (isOverworld) {
         spatialWorldEngine.activeDomain = 'OVERWORLD';
         spatialWorldEngine.updateOverworldCameraClamps(px, py);
       } else if (bejsonEngine.currentLevelSlug === 'shadow_cave' || bejsonEngine.currentLevelSlug === 'ganons_tower') {
@@ -1397,8 +1543,15 @@ export const GameViewport: React.FC<Props> = ({
         }
       );
 
-      // Boomerang collision against solid BEJSON terrain tiles (castle walls, towers, moat)
+      // Boomerang collision against solid BEJSON terrain tiles & Dungeon Mechanics (Crystal Orbs, Pots, Torches)
       projectilePhysics.boomerangs.forEach(b => {
+        if (bejsonEngine.currentLevelSlug === 'debug_dungeon') {
+          dungeonEngine.onAttackHitbox(
+            { x: b.x - 8, y: b.y - 8, w: 16, h: 16 },
+            'BOOMERANG',
+            { x: px - 6, y: py - 4, w: 12, h: 11 }
+          );
+        }
         if (b.outwardTimer > 0 && isOverworldSolidAt(b.x, b.y, 4, 4, 4)) {
           b.outwardTimer = 0;
           soundEngine.playHitSFX();
@@ -1458,6 +1611,13 @@ export const GameViewport: React.FC<Props> = ({
 
           if (p.type === 'bomb' && nt === 0) {
             soundEngine.playHitSFX();
+            if (bejsonEngine.currentLevelSlug === 'debug_dungeon') {
+              dungeonEngine.onAttackHitbox(
+                { x: p.x - 36, y: p.y - 36, w: 72, h: 72 },
+                'BOMB',
+                { x: px - 6, y: py - 4, w: 12, h: 11 }
+              );
+            }
             enemiesRef.current = enemiesRef.current.map(e => {
               if (physicsEngine.checkAABBRaw(p.x - 30, p.y - 30, 60, 60, e.x - 10, e.y - 10, 20, 20)) {
                 const newHp = Math.max(0, e.hp - 50);
@@ -1477,6 +1637,17 @@ export const GameViewport: React.FC<Props> = ({
           }
 
           if (p.type === 'arrow' || p.type === 'bolt') {
+            if (bejsonEngine.currentLevelSlug === 'debug_dungeon') {
+              if (
+                dungeonEngine.onAttackHitbox(
+                  { x: nx - 6, y: ny - 6, w: 12, h: 12 },
+                  'ARROW',
+                  { x: px - 6, y: py - 4, w: 12, h: 11 }
+                )
+              ) {
+                return { ...p, x: nx, y: ny, timer: 0 };
+              }
+            }
             if (isOverworldSolidAt(nx, ny, 3, 3, 3)) {
               soundEngine.playHitSFX();
               return { ...p, x: nx, y: ny, timer: 0 };
@@ -1728,7 +1899,7 @@ export const GameViewport: React.FC<Props> = ({
     return () => {
       cancelAnimationFrame(animId);
     };
-  }, [syncEnemiesForLevel, onTriggerDialogue, executeSwordSlash, executeWhirlingBlade, executePortalTransition, handleItemPickup, buildCutsceneBridge, pushCombatPopup]);
+  }, [syncEnemiesForLevel, syncDungeonRoomEnemies, onTriggerDialogue, executeSwordSlash, executeWhirlingBlade, executePortalTransition, handleItemPickup, buildCutsceneBridge, pushCombatPopup]);
 
   const hasDialogOpen = Boolean(schemaDialog || activeDialogue);
 

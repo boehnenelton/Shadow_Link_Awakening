@@ -617,8 +617,8 @@ export class WorldStateManager {
     stageNum: number;
     stageTotal: number;
   } | null {
-    // Isolate DEBUG_TRIAL quests to debug_chamber and campaign quests to real game world
-    const isDebugLevel = levelSlug === 'debug_chamber';
+    // Isolate DEBUG_TRIAL quests to debug_chamber / debug_dungeon and campaign quests to real game world
+    const isDebugLevel = levelSlug === 'debug_chamber' || levelSlug === 'debug_dungeon';
     const matchingDefs = Array.from(this.questDefs.values()).filter(d => {
       if (!levelSlug) return true;
       const isDebugQuest = d.category === 'DEBUG_TRIAL' || d.slug.startsWith('dbg_');

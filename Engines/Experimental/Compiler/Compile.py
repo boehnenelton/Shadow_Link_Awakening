@@ -25,8 +25,12 @@ COMPILER_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.abspath(os.path.join(COMPILER_DIR, "../../.."))
 PY_CORE_DIR = os.path.join(PROJECT_ROOT, "src", "lib", "Lib_PY", "Core")
 CONFIG_PATH = os.path.join(COMPILER_DIR, "config.json")
+import re
+
 TEMPLATE_PATH = os.path.join(COMPILER_DIR, "standalone_template.html")
 BUNDLE_PLACEHOLDER = "/*__BEJSON_BUNDLE_PAYLOAD__*/"
+DUNGEON_LIBS_PLACEHOLDER = "/*__BEJSON_DUNGEON_LIBS__*/"
+JS_LIB_DIR = os.path.join(PROJECT_ROOT, "src", "lib", "lib_js")
 
 if os.path.isdir(PY_CORE_DIR) and PY_CORE_DIR not in sys.path:
     sys.path.insert(0, PY_CORE_DIR)
@@ -144,6 +148,18 @@ def compile_bejson_datasets():
 
     data_json_str = json.dumps(single_bundle_payload, separators=(",", ":"))
     compiled_html = template_html.replace(BUNDLE_PLACEHOLDER, data_json_str, 1)
+
+    if DUNGEON_LIBS_PLACEHOLDER in compiled_html:
+        lib_parts = []
+        for lib_name in ["lib_bejson_Gaming_dungeon_engine.js", "lib_bejson_Gaming_dungeon_renderer.js"]:
+            lib_path = os.path.join(JS_LIB_DIR, lib_name)
+            if os.path.exists(lib_path):
+                with open(lib_path, "r", encoding="utf-8") as lf:
+                    src = lf.read()
+                src = re.sub(r"^\s*import\s+[\s\S]*?from\s+['\"][^'\"]+['\"];?\s*$", "", src, flags=re.MULTILINE)
+                src = re.sub(r"^\s*export\s+(?=(class|function|const|let|var)\b)", "", src, flags=re.MULTILINE)
+                lib_parts.append(f"// === BUNDLED CANONICAL LIB: {lib_name} ===\n{src}")
+        compiled_html = compiled_html.replace(DUNGEON_LIBS_PLACEHOLDER, "\n".join(lib_parts), 1)
 
     standalone_html_path = os.path.join(compiled_path, "standalone-game.html")
     with open(standalone_html_path, "w", encoding="utf-8") as html_out:

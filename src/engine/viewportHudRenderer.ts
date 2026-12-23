@@ -12,6 +12,7 @@ import { screenEffects } from '../lib/lib_bejson_Gaming_screen_effects';
 import { spatialWorldEngine } from '../lib/lib_bejson_Gaming_spatial_world_engine';
 import { vfxEngine } from '../lib/lib_bejson_Gaming_vfx_library';
 import { drawHudGearSlot } from './viewportGearSprites';
+import { renderDungeonHudOverlay } from './viewportDungeonRenderer';
 import type { SectorBannerState, WorldObjectEntry } from './viewportTypes';
 
 export interface HudAndAtmosphereParams {
@@ -227,8 +228,14 @@ export function renderHudAndAtmospherePasses(params: HudAndAtmosphereParams): vo
         ? "GANON'S TOWER · CHAMBER OF RIFTS"
         : `SHADOW CAVE [ST ${spatialSnap.supertileHex} · Q:${spatialSnap.quadrantLabel}]`;
       ctx.fillText(`${interiorTitle} · XY(${Math.round(px)},${Math.round(py)})`, 14, cH - 13);
+    } else if (bejsonEngine.currentLevelSlug === 'debug_dungeon') {
+      ctx.fillText(`TEST DUNGEON · XY(${Math.round(px)},${Math.round(py)}) · [E] ACT · [J] SLASH · [Y] BOMB`, 14, cH - 13);
     } else {
       ctx.fillText(`DEBUG DOMAIN · XY(${Math.round(px)},${Math.round(py)})`, 14, cH - 13);
+    }
+
+    if (bejsonEngine.currentLevelSlug === 'debug_dungeon') {
+      renderDungeonHudOverlay(ctx, cW, cH, tick);
     }
 
     ctx.fillStyle = 'rgba(9, 9, 11, 0.88)';

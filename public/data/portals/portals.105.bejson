@@ -191,6 +191,34 @@
       17,
       null,
       "2026-12-19T23:30:00Z"
+    ],
+    [
+      "3cf77a77-c513-4b62-9b6c-4c161785d116",
+      "WorldPortal",
+      "INTERACT_DOOR",
+      "debug_chamber_to_debug_dungeon",
+      "fa8b5962-afc8-439c-966a-470241c6d3f1",
+      32,
+      6,
+      "fa8b5962-afc8-439c-966a-470241c6d3f8",
+      36,
+      42,
+      null,
+      "2026-12-23T03:20:00Z"
+    ],
+    [
+      "3cf77a77-c513-4b62-9b6c-4c161785d117",
+      "WorldPortal",
+      "INTERACT_DOOR",
+      "debug_dungeon_exit_to_debug_chamber",
+      "fa8b5962-afc8-439c-966a-470241c6d3f8",
+      36,
+      45,
+      "fa8b5962-afc8-439c-966a-470241c6d3f1",
+      32,
+      8,
+      null,
+      "2026-12-23T03:20:00Z"
     ]
   ]
 }

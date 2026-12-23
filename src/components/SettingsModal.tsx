@@ -21,6 +21,7 @@ interface Props {
   isDebugMode?: boolean;
   onToggleDebugMode?: (enabled: boolean) => void;
   onWarpToDebug?: () => void;
+  onWarpToDebugDungeon?: () => void;
 }
 
 export const SettingsModal: React.FC<Props> = ({
@@ -30,7 +31,8 @@ export const SettingsModal: React.FC<Props> = ({
   onToggleCrt,
   isDebugMode = false,
   onToggleDebugMode,
-  onWarpToDebug
+  onWarpToDebug,
+  onWarpToDebugDungeon
 }) => {
   const [activeTab, setActiveTab] = useState<'debug' | 'display' | 'keys'>(
     onToggleDebugMode ? 'debug' : 'display'
@@ -265,6 +267,27 @@ export const SettingsModal: React.FC<Props> = ({
                       className="px-3 py-2 text-[10px] font-bold font-mono bg-[#DE2626] hover:bg-red-700 text-white border border-[#DE2626] rounded-lg cursor-pointer transition-colors"
                     >
                       DEBUG AREA (TEST ROOM)
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (onWarpToDebugDungeon) {
+                          onWarpToDebugDungeon();
+                        } else {
+                          bejsonEngine.dialogEngine.close();
+                          bejsonEngine.cutsceneVM.resetSession();
+                          bejsonEngine.currentLevelSlug = 'debug_dungeon';
+                          bejsonEngine.playerX = 36 * 16 + 8;
+                          bejsonEngine.playerY = 41 * 16 + 8;
+                          spatialWorldEngine.activeDomain = 'DEBUG';
+                          bejsonEngine.cutsceneVM.notifyLevelChanged('debug_dungeon');
+                          soundEngine.playChimeSFX();
+                          onClose();
+                        }
+                        setDebugStatusMsg('WARPED -> 6-ROOM TEST DUNGEON');
+                      }}
+                      className="px-3 py-2 text-[10px] font-bold font-mono bg-black hover:bg-[#DE2626] text-white border border-[#DE2626] rounded-lg cursor-pointer transition-colors"
+                    >
+                      TEST DUNGEON (6-ROOM LAB)
                     </button>
                     <button
                       onClick={() => {
